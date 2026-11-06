@@ -213,6 +213,27 @@ const contactChecks = {
     return { kind: "refusal" };
   try {
     let parsed = JSON.parse(response.output_text);
+    const isEmptyAnswer = (value) =>
+  ["replyLead", "reply", "safetyWarning", "oilPriceFollowUp"]
+    .every((key) => typeof value?.[key] === "string" && !value[key].trim()) &&
+  value?.tirePriceRequest === null;
+
+if (isEmptyAnswer(parsed)) {
+  const repaired = await createResponse({
+    ...params,
+    instructions: `${params.instructions}
+PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň jednu krátkou přirozenou větu pro zákazníka. Při rozloučení se stručně rozluč bez další otázky. Při nejasné nebo neobvyklé zprávě reaguj na její význam; pokud mu nerozumíš, polož jednu konkrétní otázku. Formulaci přizpůsob rozhovoru, nepoužívej pevnou šablonu. Údaje žádosti neměň bez přání zákazníka.`,
+  }, { signal });
+
+  if (repaired?.status === "completed") {
+    try {
+      const candidate = JSON.parse(repaired.output_text);
+      if (validateModelResponse(candidate, company)) parsed = candidate;
+    } catch {
+      // Původní kontrola níže zpracuje neplatnou odpověď.
+    }
+  }
+}
     if (!validateModelResponse(parsed, company)) {
   const firstInvalidPath = (value, schema, path = "response") => {
     const types = Array.isArray(schema.type) ? schema.type : [schema.type];
