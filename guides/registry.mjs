@@ -3,8 +3,15 @@ import { jerkingGuide } from "./jerking.mjs";
 import { tiresGuide } from "./tires.mjs";
 import { oilFiltersGuide } from "./oil-filters.mjs";
 import { wrongFuelTowingGuide } from "./wrong-fuel-towing.mjs";
+import { replacementVehicleGuide } from "./replacement-vehicle.mjs";
 
 export const guideRegistry = Object.freeze({
+  replacementVehicle: Object.freeze({
+  ...replacementVehicleGuide,
+  description:
+    "Dotazy na náhradní vůz během opravy a přání uvést zájem o něj v žádosti.",
+  serviceIds: Object.freeze([]),
+}),
     wrongFuelTowing: Object.freeze({
     ...wrongFuelTowingGuide,
     description:
