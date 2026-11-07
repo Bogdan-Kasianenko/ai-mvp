@@ -4,8 +4,15 @@ import { tiresGuide } from "./tires.mjs";
 import { oilFiltersGuide } from "./oil-filters.mjs";
 import { wrongFuelTowingGuide } from "./wrong-fuel-towing.mjs";
 import { replacementVehicleGuide } from "./replacement-vehicle.mjs";
+import { insuranceRepairsGuide } from "./insurance-repairs.mjs";
 
 export const guideRegistry = Object.freeze({
+    insuranceRepairs: Object.freeze({
+    ...insuranceRepairsGuide,
+    description:
+      "Oprava po pojistné události, povinné ručení, havarijní pojištění, poškození vozidla a postup s pojišťovnou.",
+    serviceIds: Object.freeze(["insurance_repairs"]),
+  }),
   replacementVehicle: Object.freeze({
   ...replacementVehicleGuide,
   description:
