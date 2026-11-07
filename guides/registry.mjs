@@ -5,8 +5,22 @@ import { oilFiltersGuide } from "./oil-filters.mjs";
 import { wrongFuelTowingGuide } from "./wrong-fuel-towing.mjs";
 import { replacementVehicleGuide } from "./replacement-vehicle.mjs";
 import { insuranceRepairsGuide } from "./insurance-repairs.mjs";
+import { timingServiceGuide } from "./timing-service.mjs";
+import { autoGlassGuide } from "./auto-glass.mjs";
 
 export const guideRegistry = Object.freeze({
+    autoGlass: Object.freeze({
+    ...autoGlassGuide,
+    description:
+      "Poškození autoskla, oprava praskliny, výměna čelního skla, cena a kamera za sklem.",
+    serviceIds: Object.freeze(["auto_glass"]),
+  }),
+    timingService: Object.freeze({
+    ...timingServiceGuide,
+    description:
+      "Rozvody motoru: řemen, řetěz, interval výměny, poslední výměna, vodní pumpa, rozsah práce a cena.",
+    serviceIds: Object.freeze(["timing_service"]),
+  }),
     insuranceRepairs: Object.freeze({
     ...insuranceRepairsGuide,
     description:
