@@ -185,7 +185,10 @@ const contactChecks = {
       },
       store: false,
   };
-    const {
+
+  const baseParams = { ...params };
+
+    let {
     response,
     activeGuides,
     request: guideRequest,
@@ -279,6 +282,53 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
   );
   return { kind: "unavailable" };
 }
+
+    const proposedOperations =
+      parsed.operationsAction === "keep"
+        ? intake.selectedOperations
+        : parsed.operationsAction === "add"
+          ? [
+              ...(intake.selectedOperations ?? []),
+              ...(parsed.intake.selectedOperations ?? []),
+            ]
+          : parsed.intake.selectedOperations;
+
+    const alreadyLoadedGuides = new Set([
+      ...requiredGuides,
+      ...activeGuideIds,
+      ...activeGuides,
+    ]);
+
+    const missingWorkGuides = requiredGuideIds(proposedOperations)
+      .filter(id => !alreadyLoadedGuides.has(id));
+
+    if (missingWorkGuides.length) {
+      const retry = await respondWithGuides({
+        params: baseParams,
+        createResponse,
+        signal,
+        activeGuides,
+        requiredGuides: [...requiredGuides, ...missingWorkGuides],
+        instructionsForGuides,
+        allowNewGuides: false,
+      });
+
+      if (retry.response?.status === "completed") {
+        try {
+          const candidate = JSON.parse(retry.response.output_text);
+          if (validateModelResponse(candidate, company)) {
+            parsed = candidate;
+            response = retry.response;
+            activeGuides = retry.activeGuides;
+            guideRequest = retry.request;
+            Object.assign(params, guideRequest);
+          }
+        } catch {
+          // Ponecháme původní platnou odpověď.
+        }
+      }
+    }
+
           const priceReplyNeedsRepair = (value) =>
       /\d[\d\s.,]*\s*(?:Kč|CZK)/i.test(
         [

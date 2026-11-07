@@ -2,7 +2,7 @@ import { guideRegistry, normalizeGuideIds } from "./registry.mjs";
 
 const selectionRules = `
 VÝBĚR ODBORNÝCH GUIDES
-Podle významu aktuální zprávy a kontextu rozhovoru načti přes load_guides všechny odpovídající dostupné guides v jednom volání ještě před odpovědí zákazníkovi. Guide služby použij již při jejím prvním projednávání nebo přidání k jiné práci, i když služba zatím není v selectedOperations a odpověď vypadá jednoduše.
+Vyber pouze guides potřebné pro téma, které zákazník otevřel v aktuální zprávě. Pokud jen odpovídá na poslední otázku v již řešené službě, nové guides nenačítej: potřebné guides vybraných prací jsou připojené automaticky. Guide načti už při prvním dotazu na nové téma nebo při přidání nové práce, ještě před odpovědí. Historicky zmíněná témata ani samotná dostupnost guide nejsou důvodem k načtení.
 
 Pokud zákazník nově řeší přezutí pneumatik, výměnu kompletních kol nebo jejich cenu, načti dostupný guide tires před odpovědí i před položením upřesňující otázky. Platí to také při přidání pneumatik k již rozpracované výměně oleje. Již načtený guide znovu nevolej.
 Pokud zákazník nově řeší výměnu oleje nebo některého filtru, nabídku filtrů, jejich cenu či dodání materiálu pro tyto práce, načti dostupný guide oilFilters před odpovědí i před upřesňující otázkou. Platí to také při přidání oleje nebo filtrů k jiné práci. Potřebuje-li aktuální zpráva olej i pneumatiky, načti oba dostupné guides v jednom volání. Již načtené guides znovu nevolej.
@@ -58,6 +58,7 @@ export async function respondWithGuides({
   signal,
   activeGuides = [],
   requiredGuides = [],
+  allowNewGuides = true,
   instructionsForGuides,
   registry = guideRegistry,
 }) {
@@ -74,15 +75,17 @@ export async function respondWithGuides({
     "\nNačtené guides: " + JSON.stringify(loaded()) +
     "\nPovinné guides vybraných prací: " + JSON.stringify(required);
 
-  const available = Object.keys(registry)
-    .filter(id => !loaded().includes(id))
-    .sort();
+    const available = allowNewGuides
+    ? Object.keys(registry)
+      .filter(id => !loaded().includes(id))
+      .sort()
+    : [];
 
   const tools = available.length ? [{
     type: "function",
     name: "load_guides",
     description:
-            "Před odpovědí načti všechny dostupné guides odpovídající právě řešenému tématu, včetně prvního dotazu nebo přidání služby k jiné práci. Vlastní znalost tématu nenahrazuje načtení guide. Pokud žádný dostupný guide neodpovídá tématu, rovnou odpověz. Dostupné guides: " +
+            "Před odpovědí načti jen guides pro nové téma výslovně otevřené v aktuální zprávě. Při odpovědi na otázku k již řešené práci nevolej nástroj. Pokud žádný nový guide není potřeba, rovnou odpověz. Dostupné guides: " +
       available.map(id => id + ": " + registry[id].description).join("; "),
     strict: true,
     parameters: {
