@@ -1020,6 +1020,10 @@ questionList.addEventListener("click", (event) => {
   if (!question || sendButton.disabled) return;
 
   setQuestionListOpen(false);
+  messages.scrollTo({
+    top: messages.scrollHeight,
+    behavior: "instant",
+  });
   input.value = question;
   resizeMessageInput();
   form.requestSubmit(sendButton);
@@ -1453,33 +1457,42 @@ function finishTypingMessage(row, text) {
   const bodyHeight = bodyRect.height;
   const textWidth = content.getBoundingClientRect().width;
 
-  const reducedMotion = window.matchMedia(
+    const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
+  // Сообщения видны только до верхнего края поля ввода.
+  const visibleHeight =
+    form.getBoundingClientRect().top -
+    messages.getBoundingClientRect().top -
+    12;
+  const longReply = bodyHeight > visibleHeight;
+
+  const scrollReply = (behavior) => {
+    if (!wasNearBottom) return;
+
+    const top = longReply
+      ? messages.scrollTop +
+        row.getBoundingClientRect().top -
+        messages.getBoundingClientRect().top -
+        14
+      : messages.scrollHeight;
+
+    messages.scrollTo({ top, behavior });
+  };
+
   if (reducedMotion || !before.width || !after.width) {
-  if (wasNearBottom) {
-    messages.scrollTo({
-      top: messages.scrollHeight,
-      behavior: "instant",
-    });
+    scrollReply("instant");
+    return;
   }
-  return;
-}
+
   body.style.width = `${bodyWidth}px`;
   content.style.width = `${textWidth}px`;
   bubble.style.boxSizing = "border-box";
   bubble.style.overflow = "hidden";
-  // Сразу занимаем место под полный ответ,
-// пока сам пузырь плавно увеличивается.
-body.style.minHeight = `${bodyHeight}px`;
+  body.style.minHeight = `${bodyHeight}px`;
 
-if (wasNearBottom) {
-  messages.scrollTo({
-    top: messages.scrollHeight,
-    behavior: "smooth",
-  });
-}
+  scrollReply("smooth");
   const expansion = bubble.animate(
     [
       {

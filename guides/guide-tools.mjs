@@ -4,6 +4,7 @@ const selectionRules = `
 VÝBĚR ODBORNÝCH GUIDES
 Vyber pouze guides potřebné pro téma, které zákazník otevřel v aktuální zprávě. Pokud jen odpovídá na poslední otázku v již řešené službě, nové guides nenačítej: potřebné guides vybraných prací jsou připojené automaticky. Guide načti už při prvním dotazu na nové téma nebo při přidání nové práce, ještě před odpovědí. Historicky zmíněná témata ani samotná dostupnost guide nejsou důvodem k načtení.
 
+Pokud zákazník řeší chlazení klimatizace, její zápach, kontrolu, plnění, dezinfekci nebo cenu těchto služeb, načti guide airConditioning před odpovědí. Již načtený guide znovu nevolej.
 Pokud zákazník nově řeší přezutí pneumatik, výměnu kompletních kol nebo jejich cenu, načti dostupný guide tires před odpovědí i před položením upřesňující otázky. Platí to také při přidání pneumatik k již rozpracované výměně oleje. Již načtený guide znovu nevolej.
 Pokud zákazník nově řeší výměnu oleje nebo některého filtru, nabídku filtrů, jejich cenu či dodání materiálu pro tyto práce, načti dostupný guide oilFilters před odpovědí i před upřesňující otázkou. Platí to také při přidání oleje nebo filtrů k jiné práci. Potřebuje-li aktuální zpráva olej i pneumatiky, načti oba dostupné guides v jednom volání. Již načtené guides znovu nevolej.
 Pokud se zákazník ptá na rozvody, rozvodový řemen či řetěz, jejich interval výměny, vodní pumpu při výměně rozvodů nebo chce tuto práci objednat, načti dostupný guide timingService před odpovědí. Již načtený guide znovu nevolej.
