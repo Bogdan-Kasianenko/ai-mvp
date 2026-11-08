@@ -8,8 +8,14 @@ import { insuranceRepairsGuide } from "./insurance-repairs.mjs";
 import { timingServiceGuide } from "./timing-service.mjs";
 import { autoGlassGuide } from "./auto-glass.mjs";
 import { airConditioningGuide } from "./air-conditioning.mjs";
+import { stkGuide } from "./stk.mjs";
 
 export const guideRegistry = Object.freeze({
+  stk: Object.freeze({
+  ...stkGuide,
+  description: "Příprava vozidla na STK, zajištění STK, emise a ceny těchto služeb.",
+  serviceIds: Object.freeze(["stk"]),
+}),
     airConditioning: Object.freeze({
     ...airConditioningGuide,
     description:

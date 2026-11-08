@@ -2,6 +2,7 @@ import { guideRegistry, normalizeGuideIds } from "./registry.mjs";
 
 const selectionRules = `
 VÝBĚR ODBORNÝCH GUIDES
+Pokud zákazník řeší přípravu vozidla na STK, zajištění STK, emise nebo cenu těchto služeb, načti guide stk před odpovědí. Již načtený guide znovu nevolej.
 Vyber pouze guides potřebné pro téma, které zákazník otevřel v aktuální zprávě. Pokud jen odpovídá na poslední otázku v již řešené službě, nové guides nenačítej: potřebné guides vybraných prací jsou připojené automaticky. Guide načti už při prvním dotazu na nové téma nebo při přidání nové práce, ještě před odpovědí. Historicky zmíněná témata ani samotná dostupnost guide nejsou důvodem k načtení.
 
 Pokud zákazník řeší chlazení klimatizace, její zápach, kontrolu, plnění, dezinfekci nebo cenu těchto služeb, načti guide airConditioning před odpovědí. Již načtený guide znovu nevolej.
