@@ -25,7 +25,7 @@ export function readyToSend(state, company) {
   return (
     state?.intent === "service_request" &&
     state.additionalServicesReviewed === true &&
-        (state.pendingDetails?.length ?? 0) === 0 &&
+    (state.pendingDetails?.length ?? 0) === 0 &&
     missingIntakeFields(state, company).length === 0
   );
 }
@@ -43,37 +43,49 @@ export function presentRequestStep(
       : state.customerParts === false
         ? t.parts[1]
         : t.parts[2];
-        const parts = describeParts(state, language, defaultParts);
+  const parts = describeParts(state, language, defaultParts);
+  const service = company?.services?.find(item => item.id === state.serviceId);
+const option = service?.options?.find(
+  item => item.id === state.serviceOptionId,
+);
+const work =
+  (state.requestedWork && state.requestedWork !== state.serviceOptionId
+    ? state.requestedWork
+    : null) ||
+  state.problem.description ||
+  option?.name ||
+  service?.name ||
+  state.serviceOptionId;
   return [
     reply.trim() || null,
     reply.trim() ? "" : null,
     t.review,
-    `${l[0]}: ${state.requestedWork || state.problem.description || state.serviceOptionId}`,
+    `${l[0]}: ${work}`,
     `${l[1]}: ${state.vehicle.brand} ${state.vehicle.model}${state.vehicle.year ? ", " + state.vehicle.year : ""}`,
-        state.vehicle.engine
+    state.vehicle.engine
       ? `${l[2]}: ${state.vehicle.engine}`
       : state.skipped.includes("vehicle.engine")
         ? `${l[2]}: ${
             {
-              cs: "neuvedeno — servis upřesní",
-              sk: "neuvedené — servis upresní",
-              en: "not provided — service will clarify",
-              ru: "не указан — сервис уточнит",
-              uk: "не вказано — сервіс уточнить",
-              de: "nicht angegeben — Werkstatt klärt dies",
-            }[language] ?? "not provided — service will clarify"
+          cs: "neuvedeno — servis upřesní",
+          sk: "neuvedené — servis upresní",
+          en: "not provided — service will clarify",
+          ru: "не указан — сервис уточнит",
+          uk: "не вказано — сервіс уточнить",
+          de: "nicht angegeben — Werkstatt klärt dies",
+        }[language] ?? "not provided — service will clarify"
           }`
         : null,
-            state.vehicle.fuel
+    state.vehicle.fuel
       ? `${
           {
-            cs: "Druh paliva",
-            sk: "Druh paliva",
-            en: "Fuel type",
-            ru: "Вид топлива",
-            uk: "Вид палива",
-            de: "Kraftstoffart",
-          }[language] ?? "Fuel type"
+        cs: "Druh paliva",
+        sk: "Druh paliva",
+        en: "Fuel type",
+        ru: "Вид топлива",
+        uk: "Вид палива",
+        de: "Kraftstoffart",
+      }[language] ?? "Fuel type"
         }: ${state.vehicle.fuel}`
       : null,
     state.vehicle.mileage ? `${l[3]}: ${state.vehicle.mileage}` : null,
@@ -120,10 +132,10 @@ export async function handleSendConfirmation({
   const id = createHash("sha256")
     .update(
       session.requestId +
-        "\n" +
-        session.confirmation.revision +
-        "\n" +
-        draftFingerprint(intake),
+      "\n" +
+      session.confirmation.revision +
+      "\n" +
+      draftFingerprint(intake),
     )
     .digest("hex");
   let delivery = repo.delivery(id);

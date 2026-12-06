@@ -11,11 +11,11 @@ const ids = new Set();
 if (!Array.isArray(scenarios) || scenarios.length === 0) throw new Error("Empty eval catalogue");
 for (const scenario of scenarios) {
   if (!scenario.id || ids.has(scenario.id) || !scenario.category ||
-      !["critical", "high"].includes(scenario.priority) ||
-      !Array.isArray(scenario.messages) || !scenario.messages.length ||
-      !scenario.messages.every(x => typeof x === "string" && x.trim()) ||
-      !Array.isArray(scenario.expected?.criteria) || !scenario.expected.criteria.length ||
-      !scenario.expected.criteria.every(x => typeof x === "string" && x.trim())) {
+    !["critical", "high"].includes(scenario.priority) ||
+    !Array.isArray(scenario.messages) || !scenario.messages.length ||
+    !scenario.messages.every(x => typeof x === "string" && x.trim()) ||
+    !Array.isArray(scenario.expected?.criteria) || !scenario.expected.criteria.length ||
+    !scenario.expected.criteria.every(x => typeof x === "string" && x.trim())) {
     throw new Error("Invalid or duplicate scenario: " + scenario.id);
   }
   ids.add(scenario.id);
@@ -57,15 +57,15 @@ if (!values.live) {
       let reply;
       try {
         reply = await getReply(message, structuredClone(company), history, intake, undefined, false,
-        async (request, options) => {
-          const call = { model: request.model, instructionsSha256: hash(request.instructions ?? "") };
-          calls.push(call);
-          const response = await client.responses.create(request, options);
-          call.usage = response.usage;
-          call.tools = (response.output ?? []).filter(x => x.type === "function_call")
-            .map(({ name, arguments: args }) => ({ name, arguments: args }));
-          return response;
-        }, false, context);
+          async (request, options) => {
+            const call = { model: request.model, instructionsSha256: hash(request.instructions ?? "") };
+            calls.push(call);
+            const response = await client.responses.create(request, options);
+            call.usage = response.usage;
+            call.tools = (response.output ?? []).filter(x => x.type === "function_call")
+              .map(({ name, arguments: args }) => ({ name, arguments: args }));
+            return response;
+          }, false, context);
       } catch (error) {
         reply = { kind: "execution_error", error: { name: error.name, code: error.code } };
       }

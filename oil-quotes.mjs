@@ -60,7 +60,7 @@ export function renderOilQuotes(company, state, requests, mode, memory = [], lan
   }
   const hasServiceMaterial = rows.some((row) => row.variants.some((variant) => !variant.customerParts) ||
     (row.optionId === "engine_oil" && ["engineOil", "oilFilter"].some((key) => partSource(state, key) === false)));
-    return {
+  return {
     text: [
       words.intro,
       table.join("\n"),

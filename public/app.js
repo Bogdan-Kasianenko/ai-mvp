@@ -35,7 +35,7 @@ function readChatScroll(conversation = null) {
     if (!saved || (conversation && saved.conversationId !== conversation)) return null;
     const value = saved.position;
     if (!value || !Number.isFinite(value.top) || value.top < 0 ||
-        typeof value.atBottom !== "boolean") return null;
+      typeof value.atBottom !== "boolean") return null;
     return value;
   } catch { return null; }
 }
@@ -300,11 +300,11 @@ function readUnacknowledgedMessage(data) {
   try {
     const saved = JSON.parse(sessionStorage.getItem(PENDING_CHAT_CONTEXT_KEY) || "null");
     if (!saved || saved.conversationId !== data.conversationId ||
-        !isValidHistoryEntry(saved.entry) || saved.entry.role !== "user" ||
-        saved.entry.id !== sessionStorage.getItem(PENDING_CHAT_MESSAGE_KEY) ||
-        Date.now() - Date.parse(saved.entry.at) >= CHAT_HISTORY_LIFETIME ||
-        data.history.some(entry => entry.id === saved.entry.id) ||
-        data.pendingRequest?.id === saved.entry.id) return null;
+      !isValidHistoryEntry(saved.entry) || saved.entry.role !== "user" ||
+      saved.entry.id !== sessionStorage.getItem(PENDING_CHAT_MESSAGE_KEY) ||
+      Date.now() - Date.parse(saved.entry.at) >= CHAT_HISTORY_LIFETIME ||
+      data.history.some(entry => entry.id === saved.entry.id) ||
+      data.pendingRequest?.id === saved.entry.id) return null;
     return saved.entry;
   } catch { return null; }
 }
@@ -421,11 +421,11 @@ function isValidHistoryEntry(entry) {
 function normalizeHistoryEntry(entry) {
   return isValidHistoryEntry(entry)
     ? {
-        id: entry.id,
-        role: entry.role,
-        content: limitMessageLength(entry.content),
-        at: entry.at,
-      }
+      id: entry.id,
+      role: entry.role,
+      content: limitMessageLength(entry.content),
+      at: entry.at,
+    }
     : null;
 }
 
@@ -781,16 +781,16 @@ async function syncServerSession() {
     const reset = resetRequired;
     let response;
     try { response = await fetch(
-      reset ? "/api/session/reset" : "/api/session",
-      {
-        method: reset ? "POST" : "GET",
-        ...(reset ? {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ reason: "expired" }),
-        } : {}),
-        signal: AbortSignal.timeout(10000),
-      },
-    ); } catch { throw new Error(uiMessages.connectionFailed); }
+        reset ? "/api/session/reset" : "/api/session",
+        {
+          method: reset ? "POST" : "GET",
+          ...(reset ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason: "expired" }),
+          } : {}),
+          signal: AbortSignal.timeout(10000),
+        },
+      ); } catch { throw new Error(uiMessages.connectionFailed); }
     let data;
     try { data = await response.json(); } catch { throw new Error(uiMessages.unreadableReply); }
     receiveClientMessages(data);
@@ -800,7 +800,7 @@ async function syncServerSession() {
       );
     if (reset) resetRequired = false;
     chatRestartGreeting = typeof data.restartGreeting === "string" ? data.restartGreeting : null;
-        if (
+    if (
       !sessionInitialized ||
       serverHistoryTailId !== (data.history.at(-1)?.id ?? null) ||
       conversationId !== data.conversationId ||
@@ -822,7 +822,7 @@ async function syncServerSession() {
         }
         for (const key of keys) localStorage.removeItem(key);
       } catch {}
-            // Восстанавливаем приветствие перед существующей перепиской.
+      // Восстанавливаем приветствие перед существующей перепиской.
       if (data.history.length > 0 || unacknowledged) {
         const welcomeText =
           chatRestartGreeting ?? "Dobrý den! 👋 S čím vám mohu pomoci? Napište mi, co se děje s vaším autem, nebo se zeptejte na služby, ceny či možnosti online objednání do servisu.";
@@ -874,41 +874,41 @@ async function syncServerSession() {
       if (!chatHistory.length && chatUiState.open && !chatPanel.hidden)
         showWelcomeMessage();
       const firstRestore = !sessionInitialized;
-sessionInitialized = true;
+      sessionInitialized = true;
 
-requestAnimationFrame(() => {
-  scrollConversationId = data.conversationId;
-  if (!chatUiState.open || chatPanel.hidden) {
-    restoringChatScroll = false;
-    return;
-  }
+      requestAnimationFrame(() => {
+        scrollConversationId = data.conversationId;
+        if (!chatUiState.open || chatPanel.hidden) {
+          restoringChatScroll = false;
+          return;
+        }
 
-  restoreServerChatScroll(data.conversationId, previousScroll);
+        restoreServerChatScroll(data.conversationId, previousScroll);
 
-  if (!firstRestore || chatMotionReduced.matches) return;
+        if (!firstRestore || chatMotionReduced.matches) return;
 
-  const recentRows = [
-    ...messages.querySelectorAll(".chat-message"),
-  ].filter(row => row.offsetTop + row.offsetHeight > messages.scrollTop &&
-    row.offsetTop < messages.scrollTop + messages.clientHeight).slice(0, 5);
+        const recentRows = [
+          ...messages.querySelectorAll(".chat-message"),
+        ].filter(row => row.offsetTop + row.offsetHeight > messages.scrollTop &&
+          row.offsetTop < messages.scrollTop + messages.clientHeight).slice(0, 5);
 
-  recentRows.forEach((row, index) => {
-    row.animate(
-      [
-        { opacity: 0, transform: "translateY(10px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ],
-      {
-        duration: 340,
-        delay: index * 45,
-        easing: "cubic-bezier(.22, 1, .36, 1)",
-        fill: "backwards",
-      },
-    );
-  });
-});
+        recentRows.forEach((row, index) => {
+          row.animate(
+            [
+              { opacity: 0, transform: "translateY(10px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 340,
+              delay: index * 45,
+              easing: "cubic-bezier(.22, 1, .36, 1)",
+              fill: "backwards",
+            },
+          );
+        });
+      });
     }
-        conversationId = data.conversationId;
+    conversationId = data.conversationId;
     sessionRevision = data.revision;
     confirmationToken = data.confirmationToken ?? null;
     intakeState = data.intake;
@@ -1284,15 +1284,15 @@ function renderAssistantText(container, text) {
         const row = document.createElement("tr");
 
         for (const [column, value] of cells(lines[index]).entries()) {
-  const cell = document.createElement("td");
-  cell.textContent = value;
+          const cell = document.createElement("td");
+          cell.textContent = value;
 
-  if (column > 0) {
-    cell.dataset.label = headers[column];
-  }
+          if (column > 0) {
+            cell.dataset.label = headers[column];
+          }
 
-  row.append(cell);
-}
+          row.append(cell);
+        }
 
         body.append(row);
         index++;
@@ -1348,11 +1348,11 @@ function showMessage(
   const content = document.createElement("div");
   content.className = "chat-message__text";
 
-if (isUser) {
-  content.textContent = text;
-} else {
-  renderAssistantText(content, text);
-}
+  if (isUser) {
+    content.textContent = text;
+  } else {
+    renderAssistantText(content, text);
+  }
 
   meta.append(name, time);
   bubble.append(content);
@@ -1370,11 +1370,11 @@ if (isUser) {
   messages.append(row);
 
   if (!restored && (isUser || isNearBottom)) {
-  messages.scrollTo({
-    top: messages.scrollHeight,
-    behavior: "instant",
-  });
-}
+    messages.scrollTo({
+      top: messages.scrollHeight,
+      behavior: "instant",
+    });
+  }
   return row;
 }
 
@@ -1423,15 +1423,15 @@ function showTypingMessage() {
 
   content.append(dots);
 
-if (shouldScroll) {
-  requestAnimationFrame(() => {
-    if (row.isConnected) {
-      scrollMessagesToBottom();
-    }
-  });
-}
+  if (shouldScroll) {
+    requestAnimationFrame(() => {
+      if (row.isConnected) {
+        scrollMessagesToBottom();
+      }
+    });
+  }
 
-return row;
+  return row;
 }
 
 function finishTypingMessage(row, text) {
@@ -1457,7 +1457,7 @@ function finishTypingMessage(row, text) {
   const bodyHeight = bodyRect.height;
   const textWidth = content.getBoundingClientRect().width;
 
-    const reducedMotion = window.matchMedia(
+  const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
@@ -1469,17 +1469,22 @@ function finishTypingMessage(row, text) {
   const longReply = bodyHeight > visibleHeight;
 
   const scrollReply = (behavior) => {
-    if (!wasNearBottom) return;
+  if (!wasNearBottom) return;
 
-    const top = longReply
-      ? messages.scrollTop +
-        row.getBoundingClientRect().top -
-        messages.getBoundingClientRect().top -
-        14
-      : messages.scrollHeight;
+  const previousAi = [...messages.querySelectorAll(".chat-message--ai")]
+    .filter(message => message !== row)
+    .at(-1);
 
-    messages.scrollTo({ top, behavior });
-  };
+  if (!previousAi) return;
+
+  const top =
+    messages.scrollTop +
+    previousAi.getBoundingClientRect().bottom -
+    messages.getBoundingClientRect().top -
+    14;
+
+  messages.scrollTo({ top, behavior });
+};
 
   if (reducedMotion || !before.width || !after.width) {
     scrollReply("instant");
@@ -1516,12 +1521,12 @@ function finishTypingMessage(row, text) {
   );
 
   const cleanup = () => {
-  body.style.removeProperty("width");
-  body.style.removeProperty("min-height");
-  content.style.removeProperty("width");
-  bubble.style.removeProperty("box-sizing");
-  bubble.style.removeProperty("overflow");
-};
+    body.style.removeProperty("width");
+    body.style.removeProperty("min-height");
+    content.style.removeProperty("width");
+    bubble.style.removeProperty("box-sizing");
+    bubble.style.removeProperty("overflow");
+  };
   expansion.onfinish = cleanup;
   expansion.oncancel = cleanup;
 }
@@ -1630,7 +1635,7 @@ form.addEventListener("submit", async (event) => {
   helpHintDismissed = true;
   hideHelpHint();
 
-      const displayedState = {
+  const displayedState = {
     conversationId,
     revision: sessionRevision,
     confirmationToken,
@@ -1656,13 +1661,13 @@ form.addEventListener("submit", async (event) => {
 
   if (recoveredRequestId) return;
 
-    const stateChanged =
+  const stateChanged =
     displayedState.generation !== chatGeneration ||
     displayedState.conversationId !== conversationId ||
     displayedState.revision !== sessionRevision ||
     displayedState.confirmationToken !== confirmationToken;
 
-    const emptySessionRenewed =
+  const emptySessionRenewed =
     displayedState.conversationId !== conversationId &&
     displayedState.empty &&
     displayedState.generation === chatGeneration &&
@@ -1705,18 +1710,18 @@ form.addEventListener("submit", async (event) => {
   resizeMessageInput();
 
   const typingRowPromise = new Promise((resolve) => {
-  setTimeout(() => {
-    if (generation !== chatGeneration) {
-      resolve({ row: null, shownAt: performance.now() });
-      return;
-    }
+    setTimeout(() => {
+      if (generation !== chatGeneration) {
+        resolve({ row: null, shownAt: performance.now() });
+        return;
+      }
 
-    resolve({
-      row: showTypingMessage(),
-      shownAt: performance.now(),
-    });
-  }, 650);
-});
+      resolve({
+        row: showTypingMessage(),
+        shownAt: performance.now(),
+      });
+    }, 650);
+  });
   try {
     let reply;
     let nextIntake = null;
@@ -1779,7 +1784,7 @@ form.addEventListener("submit", async (event) => {
         data.conversationId !== conversationId
       )
         return;
-            sessionRevision = data.revision;
+      sessionRevision = data.revision;
 
       confirmationToken =
         typeof data.confirmationToken === "string"
@@ -1825,7 +1830,7 @@ form.addEventListener("submit", async (event) => {
       }
     }
 
-        if (
+    if (
       replyRole === "assistant" &&
       isValidHistoryEntry(serverUserMessage) &&
       serverUserMessage.id === userEntry.id
@@ -1848,7 +1853,7 @@ form.addEventListener("submit", async (event) => {
         { hour: "2-digit", minute: "2-digit" },
       );
 
-            // Обновляем историю без повторной анимации сообщения клиента.
+      // Обновляем историю без повторной анимации сообщения клиента.
       userRow.style.animation = "none";
 
       for (const animation of userRow.getAnimations()) {
@@ -1858,11 +1863,12 @@ form.addEventListener("submit", async (event) => {
       placeHistoryRow(userRow, savedUser);
     }
 
+    const wasReadingLatest = isNearMessagesBottom();
     finishTypingMessage(row, reply);
 
     const serverReply =
       replyRole === "assistant" &&
-      isValidHistoryEntry(serverAssistantMessage)
+        isValidHistoryEntry(serverAssistantMessage)
         ? serverAssistantMessage
         : null;
 
@@ -1890,6 +1896,16 @@ form.addEventListener("submit", async (event) => {
       // Odpověď už je uložená v historii.
     }
     placeHistoryRow(row, replyEntry);
+
+if (
+  wasReadingLatest &&
+  chatUiState.open &&
+  !chatPanel.hidden &&
+  document.visibilityState === "visible"
+) {
+  markMessagesRead();
+}
+
   } finally {
     if (generation === chatGeneration) {
       activeChatPost = false;

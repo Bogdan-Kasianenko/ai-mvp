@@ -13,7 +13,7 @@ const EMPTY_SESSION_TTL = 5 * 60 * 1000;
 
 function sessionExpiration(session, time) {
   const started = session.history?.some(entry => entry.role === "user") ||
-        session.lastDelivery;
+    session.lastDelivery;
   if (started) return time + SESSION_TTL;
   // Empty chats have an absolute deadline; polling must not keep them alive.
   session.emptyExpiresAt ??= Math.min(session.expiresAt ?? Infinity, time + EMPTY_SESSION_TTL);
@@ -49,45 +49,45 @@ export function createChatSessionStore({
     if (session?.expiresAt <= now()) session = null;
     const created = !session;
     if (created) {
-  repository.cleanup();
+      repository.cleanup();
 
-  if (repository.sessionCount() >= 1000) {
-    throw Object.assign(new Error("Session capacity reached"), {
-      status: 503,
-      code: "SESSION_CAPACITY",
-    });
-  }
+      if (repository.sessionCount() >= 1000) {
+        throw Object.assign(new Error("Session capacity reached"), {
+          status: 503,
+          code: "SESSION_CAPACITY",
+        });
+      }
 
-    if (
-    !repository.allowMany([
-      {
-        bucket: "session-create-ip:" + request.ip,
-        limit: 30,
-        windowMs: 60000,
-      },
-      {
-        bucket: "session-create-global",
-        limit: 120,
-        windowMs: 60000,
-      },
-      {
-        bucket: "session-create-ip-hour:" + request.ip,
-        limit: 60,
-        windowMs: 3600000,
-      },
-      {
-        bucket: "session-create-ip-day:" + request.ip,
-        limit: 200,
-        windowMs: SESSION_TTL,
-      },
-    ])
-  ) {
-    throw Object.assign(new Error("Session creation limit reached"), {
-      status: 429,
-      code: "SESSION_CREATION_LIMIT",
-    });
-  }
-}
+      if (
+        !repository.allowMany([
+          {
+            bucket: "session-create-ip:" + request.ip,
+            limit: 30,
+            windowMs: 60000,
+          },
+          {
+            bucket: "session-create-global",
+            limit: 120,
+            windowMs: 60000,
+          },
+          {
+            bucket: "session-create-ip-hour:" + request.ip,
+            limit: 60,
+            windowMs: 3600000,
+          },
+          {
+            bucket: "session-create-ip-day:" + request.ip,
+            limit: 200,
+            windowMs: SESSION_TTL,
+          },
+        ])
+      ) {
+        throw Object.assign(new Error("Session creation limit reached"), {
+          status: 429,
+          code: "SESSION_CREATION_LIMIT",
+        });
+      }
+    }
     if (!session)
       session = {
         id: randomBytes(32).toString("hex"),
@@ -120,18 +120,18 @@ export function createChatSessionStore({
           if (session.busy) return false;
           if (!repository.lock(session.id, owner)) return false;
           try {
-  const current = repository.load(session.id);
-  if (current) Object.assign(session, current);
-  session.expiresAt = sessionExpiration(session, now());
-  session.busy = true;
-  active.set(session.id, session);
-  return true;
-} catch (error) {
-  session.busy = false;
-  active.delete(session.id);
-  repository.unlock(session.id, owner);
-  throw error;
-}
+            const current = repository.load(session.id);
+            if (current) Object.assign(session, current);
+            session.expiresAt = sessionExpiration(session, now());
+            session.busy = true;
+            active.set(session.id, session);
+            return true;
+          } catch (error) {
+            session.busy = false;
+            active.delete(session.id);
+            repository.unlock(session.id, owner);
+            throw error;
+          }
         },
       });
       Object.defineProperty(session, "release", {

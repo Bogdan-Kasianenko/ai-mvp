@@ -84,7 +84,7 @@ export function createChatHandler({
       failPendingChat(session);
       const cached =
         messageId && session.responses?.find((item) => item.id === messageId);
-            if (cached) {
+      if (cached) {
         if (cached.message !== message) {
           return response
             .status(409)
@@ -120,7 +120,7 @@ export function createChatHandler({
         return response.status(409).json({ error: errors.staleConversation });
       }
       const repo = session.repository;
-            if (
+      if (
         repo.activeCount() > 12 ||
         !repo.allowMany([
           {
@@ -144,16 +144,16 @@ export function createChatHandler({
         company,
       );
       // Короткий контекст для ИИ; полная переписка остаётся в session.history.
-const history = session.history.slice(-30).map(({ role, content }) => ({
-  role,
-  content,
-}));
+      const history = session.history.slice(-30).map(({ role, content }) => ({
+        role,
+        content,
+      }));
 
-while (
-  history.reduce((total, entry) => total + entry.content.length, 0) > 24000
-) {
-  history.shift();
-}
+      while (
+        history.reduce((total, entry) => total + entry.content.length, 0) > 24000
+      ) {
+        history.shift();
+      }
       const userMessage = beginPendingChat(session, message, messageId);
       const rejectPending = (status, body) => {
         failPendingChat(session, body.error ?? messages(session.language).unavailable);
@@ -175,7 +175,7 @@ while (
         else if (!preserveConfirmation || !hasPendingConfirmation(session))
           session.confirmation = null;
         const assistantMessage = finishPendingChat(session, body.reply);
-                const result = {
+        const result = {
           ...body,
           userMessage,
           assistantMessage,
@@ -271,7 +271,7 @@ while (
           const userMentionedTime = /(?:\d{1,2}:\d{2}|kolem\s*\d{1,2}|okolo\s*\d{1,2}|around\s*\d{1,2})/iu.test(message);
           const timeMatch = userMentionedTime
             ? String(next.preferredTime ?? "").match(/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/u) ??
-              result.text.match(/(?:kolem|okolo|around)\s*([01]?\d|2[0-3]):([0-5]\d)/iu)
+            result.text.match(/(?:kolem|okolo|around)\s*([01]?\d|2[0-3]):([0-5]\d)/iu)
             : null;
           const time = timeMatch
             ? `${timeMatch[1].padStart(2, "0")}:${timeMatch[2]}`
@@ -331,10 +331,12 @@ while (
         next.pendingDetails.length === 0
       ) {
         next.additionalServicesReviewed = false;
-        if (!/[?？]/u.test(result.text) ||
-            !/(?:poznámk|služb|note|service|примечан|услуг|примітк|послуг|Anmerkung|Leistung)/iu.test(result.text)) {
+        if (
+  result.followUpField !== "additionalServices" ||
+  !result.hasFollowUp
+) {
           result.text = {
-            cs: "Děkuji, kontakt mám. Chcete k žádosti ještě něco doplnit, například poznámku nebo další službu?",
+            cs: "Chcete k žádosti ještě něco doplnit?",
             sk: "Ďakujem, kontakt mám. Chcete k žiadosti ešte niečo doplniť, napríklad poznámku alebo ďalšiu službu?",
             en: "Thank you, I have your contact details. Would you like to add a note or another service?",
             ru: "Спасибо, контакт записал. Хотите добавить к заявке примечание или ещё одну услугу?",
@@ -344,7 +346,7 @@ while (
         }
         result.hasFollowUp = true;
       }
-            const statusOnly =
+      const statusOnly =
         result.submissionAction === "ask_status" &&
         draftFingerprint(next) === draftFingerprint(intake);
 
@@ -365,21 +367,21 @@ while (
         session.closedDayReview = review.review;
 
         if (review.blocked) {
-  const dateClarification = review.issue
-    ? appointmentIssueMessage(review.issue, session.language)
-    : closedDayMessage(review.info, session.language);
+          const dateClarification = review.issue
+            ? appointmentIssueMessage(review.issue, session.language)
+            : closedDayMessage(review.info, session.language);
 
-  return answer({
-    reply: [...new Set([
-  result.safetyWarning?.trim(),
-  dateClarification,
-])]
-  .filter(Boolean)
-  .join("\n\n"),
-    intake: next,
-    missingFields: missingIntakeFields(next, company),
-  });
-}
+          return answer({
+            reply: [...new Set([
+              result.safetyWarning?.trim(),
+              dateClarification,
+            ])]
+              .filter(Boolean)
+              .join("\n\n"),
+            intake: next,
+            missingFields: missingIntakeFields(next, company),
+          });
+        }
 
         if (review.exception && !wasAccepted) {
           result.text =
@@ -423,7 +425,7 @@ while (
           { preserveConfirmation: hasPendingConfirmation(session) },
         );
       }
-        if (
+      if (
         result.needsClarification === true ||
         result.hasFollowUp === true
       )

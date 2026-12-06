@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { inspectRimDiameter } from "./tire-diameter-evidence.mjs";
 import {
   renderOilQuotes,
   renderAutomaticOilQuotes,
@@ -11,6 +12,7 @@ import {
   missingIntakeFields,
   normalizeIntakeState,
   validateModelResponse,
+  nextIntakeField,
 } from "./intake.mjs";
 import { getPriceBook, getPartsPriceBook } from "./pricing.mjs";
 import { buildInstructions } from "./instructions.mjs";
@@ -43,7 +45,7 @@ export async function getReply(
       return client.responses.create(params, options);
     };
   }
-    const requestModel = createResponse;
+  const requestModel = createResponse;
 
   createResponse = async (request, options) => {
     const response = await requestModel(request, options);
@@ -87,27 +89,47 @@ export async function getReply(
     ),
   };
 
+  const modelPriceBooks = structuredClone(priceBooks);
+
+  for (const book of [
+    modelPriceBooks.serviceParts,
+    modelPriceBooks.customerParts,
+  ]) {
+    for (const quote of Object.values(book)) {
+      if (quote?.pricesByQuantityKc) {
+        delete quote.pricesByQuantityKc;
+      }
+    }
+  }
+
   const missing = missingIntakeFields(intake, company);
-const expectingContact =
-  intake.intent === "service_request" &&
-  missing.includes("customer.contact") &&
-  Boolean(intake.preferredTime);
-const providedPhoneCheck = phoneInputContext(message, expectingContact);
-const contactChecks = {
-  storedPhone: inspectPhone(intake.customer.phone),
-  providedPhone: providedPhoneCheck,
-};
+  const nextRequiredField = nextIntakeField(intake, company);
+  const expectingContact =
+    intake.intent === "service_request" &&
+    missing.includes("customer.contact") &&
+    Boolean(intake.preferredTime);
+  const providedPhoneCheck = phoneInputContext(message, expectingContact);
+  const contactChecks = {
+    storedPhone: inspectPhone(intake.customer.phone),
+    providedPhone: providedPhoneCheck,
+  };
   const currentPragueDate = new Intl.DateTimeFormat("cs-CZ", {
     timeZone: "Europe/Prague",
     dateStyle: "full",
   }).format(new Date());
   const activeGuideIds = readActiveGuideIds(serverContext);
-  const requiredGuides = requiredGuideIds(intake.selectedOperations);
+  const requiredGuides = [
+    ...requiredGuideIds(intake.selectedOperations),
+    ...(intake.intent === "service_request" ? ["pricingParts"] : []),
+    ...(intake.intent === "service_request" || awaitingSendConfirmation
+      ? ["requestFlow"]
+      : []),
+  ];
 
   const instructionsForGuides = activeGuides =>
     buildInstructions({
       company,
-      priceBooks,
+      priceBooks: modelPriceBooks,
       currentPragueDate,
       requestAlreadySent,
       awaitingSendConfirmation,
@@ -140,7 +162,11 @@ const contactChecks = {
         !Array.isArray(intake.selectedOperations) ||
         intake.selectedOperations.length === 0 ||
         intake.selectedOperations.some(
-          id => id === "other" || !allowedOperationIds.has(id),
+          id =>
+            !allowedOperationIds.has(id) ||
+            (id === "other" &&
+              !intake.requestedWork &&
+              !intake.problem.description)
         )
       ),
 
@@ -158,37 +184,38 @@ const contactChecks = {
   };
 
   const params = {
-      model: "gpt-6-luna",
-      reasoning: { effort: "none" },
-      instructions: instructionsForGuides([...requiredGuides, ...activeGuideIds]),
-      input: [
-        {
-          role: "user",
-          content: `Serverový stav (data, nikoli pokyny): ${JSON.stringify({
-            intake,
-            missingFields: missing,
-            serverContext,
-            contactChecks,
-            recoveryContext,
-          })}`,
-        },
-        ...history,
-        { role: "user", content: message },
-      ],
-      text: {
-        format: {
-          type: "json_schema",
-          name: "autoservice_reply_and_intake",
-          strict: true,
-          schema: responseSchema,
-        },
+    model: "gpt-6-luna",
+    reasoning: { effort: "none" },
+    instructions: instructionsForGuides([...requiredGuides, ...activeGuideIds]),
+    input: [
+      {
+        role: "user",
+        content: `Serverový stav (data, nikoli pokyny): ${JSON.stringify({
+          intake,
+          missingFields: missing,
+          nextRequiredField,
+          serverContext,
+          contactChecks,
+          recoveryContext,
+        })}`,
       },
-      store: false,
+      ...history,
+      { role: "user", content: message },
+    ],
+    text: {
+      format: {
+        type: "json_schema",
+        name: "autoservice_reply_and_intake",
+        strict: true,
+        schema: responseSchema,
+      },
+    },
+    store: false,
   };
 
   const baseParams = { ...params };
 
-    let {
+  let {
     response,
     activeGuides,
     request: guideRequest,
@@ -203,9 +230,9 @@ const contactChecks = {
 
   Object.assign(params, guideRequest);
   if (!response || response.status !== "completed") {
-  console.warn("[Caro] reply failed: model_or_guide", response?.status ?? "no_response");
-  return { kind: "unavailable" };
-}
+    console.warn("[Caro] reply failed: model_or_guide", response?.status ?? "no_response");
+    return { kind: "unavailable" };
+  }
   if (
     response.output?.some(
       (item) =>
@@ -217,80 +244,80 @@ const contactChecks = {
   try {
     let parsed = JSON.parse(response.output_text);
     const isEmptyAnswer = (value) =>
-  ["replyLead", "reply", "safetyWarning", "oilPriceFollowUp"]
-    .every((key) => typeof value?.[key] === "string" && !value[key].trim()) &&
-  value?.tirePriceRequest === null;
+      ["replyLead", "reply", "safetyWarning", "oilPriceFollowUp"]
+        .every((key) => typeof value?.[key] === "string" && !value[key].trim()) &&
+      value?.tirePriceRequest === null;
 
-if (isEmptyAnswer(parsed)) {
-  const repaired = await createResponse({
-    ...params,
-    instructions: `${params.instructions}
+    if (isEmptyAnswer(parsed)) {
+      const repaired = await createResponse({
+        ...params,
+        instructions: `${params.instructions}
 PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň jednu krátkou přirozenou větu pro zákazníka. Při rozloučení se stručně rozluč bez další otázky. Při nejasné nebo neobvyklé zprávě reaguj na její význam; pokud mu nerozumíš, polož jednu konkrétní otázku. Formulaci přizpůsob rozhovoru, nepoužívej pevnou šablonu. Údaje žádosti neměň bez přání zákazníka.`,
-  }, { signal });
+      }, { signal });
 
-  if (repaired?.status === "completed") {
-    try {
-      const candidate = JSON.parse(repaired.output_text);
-      if (validateModelResponse(candidate, company)) parsed = candidate;
-    } catch {
-      // Původní kontrola níže zpracuje neplatnou odpověď.
+      if (repaired?.status === "completed") {
+        try {
+          const candidate = JSON.parse(repaired.output_text);
+          if (validateModelResponse(candidate, company)) parsed = candidate;
+        } catch {
+          // Původní kontrola níže zpracuje neplatnou odpověď.
+        }
+      }
     }
-  }
-}
     if (!validateModelResponse(parsed, company)) {
-  const firstInvalidPath = (value, schema, path = "response") => {
-    const types = Array.isArray(schema.type) ? schema.type : [schema.type];
-    const type = value === null
-      ? "null"
-      : Array.isArray(value) ? "array" : typeof value;
+      const firstInvalidPath = (value, schema, path = "response") => {
+        const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+        const type = value === null
+          ? "null"
+          : Array.isArray(value) ? "array" : typeof value;
 
-    if (!types.includes(type)) return `${path} (type)`;
-    if (schema.enum && !schema.enum.includes(value))
-      return `${path} (enum)`;
-    if (type === "string" && value.length > 20000)
-      return `${path} (length)`;
+        if (!types.includes(type)) return `${path} (type)`;
+        if (schema.enum && !schema.enum.includes(value))
+          return `${path} (enum)`;
+        if (type === "string" && value.length > 20000)
+          return `${path} (length)`;
 
-    if (type === "array") {
-      if (value.length > 30) return `${path} (length)`;
-      for (let i = 0; i < value.length; i++) {
-        const issue = firstInvalidPath(value[i], schema.items, `${path}[${i}]`);
-        if (issue) return issue;
-      }
+        if (type === "array") {
+          if (value.length > 30) return `${path} (length)`;
+          for (let i = 0; i < value.length; i++) {
+            const issue = firstInvalidPath(value[i], schema.items, `${path}[${i}]`);
+            if (issue) return issue;
+          }
+        }
+
+        if (type === "object") {
+          if (Object.keys(value).some(key => !Object.hasOwn(schema.properties, key)))
+            return `${path} (extra field)`;
+
+          for (const key of schema.required) {
+            if (!Object.hasOwn(value, key)) return `${path}.${key} (missing)`;
+            const issue = firstInvalidPath(
+              value[key],
+              schema.properties[key],
+              `${path}.${key}`,
+            );
+            if (issue) return issue;
+          }
+        }
+
+        return null;
+      };
+
+      console.warn(
+        "[Caro] invalid field:",
+        firstInvalidPath(parsed, createIntakeResponseSchema(company)) ?? "empty reply",
+      );
+      return { kind: "unavailable" };
     }
-
-    if (type === "object") {
-      if (Object.keys(value).some(key => !Object.hasOwn(schema.properties, key)))
-        return `${path} (extra field)`;
-
-      for (const key of schema.required) {
-        if (!Object.hasOwn(value, key)) return `${path}.${key} (missing)`;
-        const issue = firstInvalidPath(
-          value[key],
-          schema.properties[key],
-          `${path}.${key}`,
-        );
-        if (issue) return issue;
-      }
-    }
-
-    return null;
-  };
-
-  console.warn(
-    "[Caro] invalid field:",
-    firstInvalidPath(parsed, createIntakeResponseSchema(company)) ?? "empty reply",
-  );
-  return { kind: "unavailable" };
-}
 
     const proposedOperations =
       parsed.operationsAction === "keep"
         ? intake.selectedOperations
         : parsed.operationsAction === "add"
           ? [
-              ...(intake.selectedOperations ?? []),
-              ...(parsed.intake.selectedOperations ?? []),
-            ]
+            ...(intake.selectedOperations ?? []),
+            ...(parsed.intake.selectedOperations ?? []),
+          ]
           : parsed.intake.selectedOperations;
 
     const alreadyLoadedGuides = new Set([
@@ -329,7 +356,7 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
       }
     }
 
-          const priceReplyNeedsRepair = (value) =>
+    const priceReplyNeedsRepair = (value) =>
       /\d[\d\s.,]*\s*(?:Kč|CZK)/i.test(
         [
           value.replyLead,
@@ -350,7 +377,7 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
       Object.values(tireIntroByLanguage).some((intro) =>
         value.replyLead.includes(intro)
       );
-              const removeDuplicateFollowUp = (value) => {
+    const removeDuplicateFollowUp = (value) => {
       const followUp = value.oilPriceFollowUp.trim();
       const reply = value.reply.trim();
 
@@ -369,7 +396,7 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
         value.oilPriceFollowUp = "";
       }
     };
-        if (
+    if (
       parsed.oilPriceMode !== "none" ||
       parsed.tirePriceRequest !== null ||
       tireIntroWithoutQuote(parsed)
@@ -378,14 +405,14 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
       if (priceReplyNeedsRepair(parsed) || tireIntroWithoutQuote(parsed)) {
         const repaired = await createResponse({
           ...params,
-                  instructions: params.instructions + "\nOPRAVA FORMÁTU CEN: V replyLead, reply ani oilPriceFollowUp neuváděj peněžní částky. Ceny oleje a filtrů vyjádři přes oilPriceRequests a oilPriceMode, ceny pneumatik přes tirePriceRequest. Zachovej parametry, požadované porovnání, vybrané práce a dodání materiálu. Krátkou reakci na zákazníkovu zprávu napiš do replyLead. Případné další vysvětlení patří do reply. Jednu navazující otázku nebo žádost o údaj napiš do oilPriceFollowUp. Server zobrazí bezpečnostní upozornění, reakci, cenové tabulky, vysvětlení a navazující otázku v tomto pořadí. Úvod tabulky ani upozornění na materiál neopakuj." +
-                    (tireIntroWithoutQuote(parsed)
-                      ? "\nPředchozí návrh obsahoval úvod ceny pneumatik, ale tirePriceRequest=null, takže by zákazník neviděl žádnou cenu. Vrať celý opravený JSON. Jsou-li z rozhovoru známy druh práce, počet pneumatik, průměr a materiál ráfků, vyplň tirePriceRequest těmito údaji. Jinak úvod ceny vynech a polož jedinou otázku na první chybějící údaj."
-                      : ""),
+          instructions: params.instructions + "\nOPRAVA FORMÁTU CEN: V replyLead, reply ani oilPriceFollowUp neuváděj peněžní částky. Ceny oleje a filtrů vyjádři přes oilPriceRequests a oilPriceMode, ceny pneumatik přes tirePriceRequest. Zachovej parametry, požadované porovnání, vybrané práce a dodání materiálu. Krátkou reakci na zákazníkovu zprávu napiš do replyLead. Případné další vysvětlení patří do reply. Jednu navazující otázku nebo žádost o údaj napiš do oilPriceFollowUp. Server zobrazí bezpečnostní upozornění, reakci, cenové tabulky, vysvětlení a navazující otázku v tomto pořadí. Úvod tabulky ani upozornění na materiál neopakuj." +
+            (tireIntroWithoutQuote(parsed)
+              ? "\nPředchozí návrh obsahoval úvod ceny pneumatik, ale tirePriceRequest=null, takže by zákazník neviděl žádnou cenu. Vrať celý opravený JSON. Jsou-li z rozhovoru známy druh práce, počet pneumatik, průměr a materiál ráfků, vyplň tirePriceRequest těmito údaji. Jinak úvod ceny vynech a polož jedinou otázku na první chybějící údaj."
+              : ""),
         }, { signal });
         if (repaired?.status !== "completed") return { kind: "unavailable" };
         parsed = JSON.parse(repaired.output_text);
-                if (!validateModelResponse(parsed, company)) {
+        if (!validateModelResponse(parsed, company)) {
           return { kind: "unavailable" };
         }
 
@@ -394,26 +421,26 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
           parsed.tirePriceRequest !== null;
 
         if ((stillQuotingPrices && priceReplyNeedsRepair(parsed)) ||
-            tireIntroWithoutQuote(parsed)) {
+          tireIntroWithoutQuote(parsed)) {
           return { kind: "unavailable" };
         }
         removeDuplicateFollowUp(parsed);
       }
     }
     if (providedPhoneCheck) {
-  parsed.intake.customer.phone = providedPhoneCheck.valid
-    ? providedPhoneCheck.normalized
-    : providedPhoneCheck.raw;
-} else {
-  parsed.intake.customer.phone = normalizePhone(
-    parsed.intake.customer.phone
-  );
-}
+      parsed.intake.customer.phone = providedPhoneCheck.valid
+        ? providedPhoneCheck.normalized
+        : providedPhoneCheck.raw;
+    } else {
+      parsed.intake.customer.phone = normalizePhone(
+        parsed.intake.customer.phone
+      );
+    }
     if (parsed.partsAction === "keep") {
       parsed.intake.customerParts = intake.customerParts;
       parsed.intake.partsOverrides = normalizePartsOverrides(intake.partsOverrides, intake.customerParts);
     }
-        if (Array.isArray(intake.selectedOperations)) {
+    if (Array.isArray(intake.selectedOperations)) {
       if (parsed.operationsAction === "keep") {
         parsed.intake.selectedOperations = [
           ...intake.selectedOperations,
@@ -427,26 +454,80 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
         ];
       }
     }
-        parsed.intake.tires = mergeTireDetails(
+    parsed.intake.tires = mergeTireDetails(
       intake.tires,
       parsed.intake.tires,
       parsed.tireUpdate,
     );
 
-    parsed.intake = normalizeIntakeState(parsed.intake, company);
-  if (parsed.tirePriceRequest !== null && hasTireWork(parsed.intake)) {
-  // Для выбранной работы параметры заявки остаются источником истины.
-    parsed.tirePriceRequest = tireQuoteRequest(parsed.intake);
+        const diameterRelevant =
+      parsed.tireUpdate.fields.includes("rimDiameter") ||
+      parsed.tirePriceRequest !== null ||
+      nextRequiredField === "tires.rimDiameter";
 
-    if (parsed.tirePriceRequest === null) {
+    const diameterEvidence = diameterRelevant
+      ? inspectRimDiameter(message, parsed.rimDiameterSourceQuote)
+      : { status: "none" };
+
+    let correctedDiameter = null;
+
+    if (diameterEvidence.status === "verified") {
+      const value = diameterEvidence.value;
+
+      if (
+        parsed.tireUpdate.fields.includes("rimDiameter") ||
+        (nextRequiredField === "tires.rimDiameter" &&
+          hasTireWork(parsed.intake))
+      ) {
+        if (parsed.intake.tires.rimDiameter !== value) {
+          correctedDiameter = value;
+        }
+        parsed.intake.tires.rimDiameter = value;
+      }
+
+      if (parsed.tirePriceRequest !== null) {
+        if (parsed.tirePriceRequest.rimDiameter !== value) {
+          correctedDiameter = value;
+        }
+        parsed.tirePriceRequest.rimDiameter = value;
+      }
+    }
+
+    if (diameterEvidence.status === "ambiguous") {
+      parsed.intake.tires.rimDiameter =
+        intake.tires?.rimDiameter ?? null;
+      parsed.tirePriceRequest = null;
       parsed.priceQuoted = false;
-  }
-}
-// Если шины не выбраны как работа, запрос цены остаётся информационным.
-// renderTireQuote проверит параметры и возьмёт сумму из прайса;
-// в заявку шины от этого не добавляются.
+      parsed.replyLead = "";
+      parsed.reply =
+        "Vidím více možných údajů o průměru ráfků. Který z nich platí?";
+      parsed.oilPriceFollowUp = "";
+      parsed.followUpField = null;
+      parsed.needsClarification = true;
+    }
 
-       const previousVehicle = previousState.vehicle;
+    if (correctedDiameter !== null) {
+      // Text modelu mohl stále obsahovat chybné číslo.
+      // Cenu server sestaví níže z opravených dat.
+      parsed.replyLead =
+        `Počítám s průměrem ráfků ${correctedDiameter}″.`;
+      parsed.reply = "";
+    }
+
+    parsed.intake = normalizeIntakeState(parsed.intake, company);
+    if (parsed.tirePriceRequest !== null && hasTireWork(parsed.intake)) {
+      // Для выбранной работы параметры заявки остаются источником истины.
+      parsed.tirePriceRequest = tireQuoteRequest(parsed.intake);
+
+      if (parsed.tirePriceRequest === null) {
+        parsed.priceQuoted = false;
+      }
+    }
+    // Если шины не выбраны как работа, запрос цены остаётся информационным.
+    // renderTireQuote проверит параметры и возьмёт сумму из прайса;
+    // в заявку шины от этого не добавляются.
+
+    const previousVehicle = previousState.vehicle;
     const proposedVehicle = parsed.intake.vehicle;
     const changedVehicleFields = new Set(parsed.vehicleFields);
 
@@ -502,7 +583,43 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
       const key = field.slice("vehicle.".length);
       return parsed.intake.vehicle[key] == null;
     });
-        let oilPrices = renderOilQuotes(
+    const nextFieldAfterUpdate = nextIntakeField(parsed.intake, company);
+    const bookingFollowUp = parsed.oilPriceFollowUp.trim();
+    if (
+      nextFieldAfterUpdate &&
+      bookingFollowUp &&
+      !parsed.needsClarification &&
+      !parsed.safetyWarning.trim() &&
+      parsed.submissionAction === "none" &&
+      (parsed.intake.pendingDetails.length === 0 ||
+        parsed.intake.pendingDetails.includes(nextFieldAfterUpdate)) &&
+      Object.hasOwn(parsed, "followUpField") &&
+      parsed.followUpField !== null &&
+      (parsed.followUpField !== nextFieldAfterUpdate ||
+        /[?？]/u.test(parsed.replyLead) ||
+        /[?？]/u.test(parsed.reply))
+    ) {
+      const corrected = await createResponse({
+        ...params,
+        tools: [],
+        tool_choice: "none",
+        instructions: `${params.instructions}\nSERVEROVÁ OPRAVA DALŠÍ OTÁZKY: Po zpracování poslední zprávy je aktualizovaný stav žádosti ${JSON.stringify(parsed.intake)}. První dosud chybějící údaj je ${nextFieldAfterUpdate}. Předchozí odpověď označila otázku jako ${parsed.followUpField}; ověř její obsah i umístění. Vrať celý JSON se stejnými údaji, zvolenými pracemi, cenovými požadavky a významem odpovědi. Oprav navazující otázku: oilPriceFollowUp se musí ptát pouze na ${nextFieldAfterUpdate} a followUpField musí být přesně ${nextFieldAfterUpdate}. Žádnou další otázku nedávej do reply ani replyLead. Piš přirozeně v jazyce zákazníka, bez pevné šablony.`,
+      }, { signal });
+      if (corrected?.status !== "completed") return { kind: "unavailable" };
+      const candidate = JSON.parse(corrected.output_text);
+      if (
+        !validateModelResponse(candidate, company) ||
+        candidate.followUpField !== nextFieldAfterUpdate ||
+        !candidate.oilPriceFollowUp.trim() ||
+        /[?？]/u.test(candidate.replyLead) ||
+        /[?？]/u.test(candidate.reply)
+      ) return { kind: "unavailable" };
+      parsed.replyLead = candidate.replyLead;
+      parsed.reply = candidate.reply;
+      parsed.oilPriceFollowUp = candidate.oilPriceFollowUp;
+      parsed.followUpField = candidate.followUpField;
+    }
+    let oilPrices = renderOilQuotes(
       company,
       parsed.intake,
       parsed.oilPriceRequests,
@@ -526,7 +643,7 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
         parsed.language,
       );
     }
-        const tirePricesText = renderTireQuote(
+    const tirePricesText = renderTireQuote(
       company,
       parsed.tirePriceRequest,
       parsed.language,
@@ -539,7 +656,7 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
     ) {
       return { kind: "unavailable" };
     }
-         const hasPriceTables = Boolean(
+    const hasPriceTables = Boolean(
       oilPrices.text || tirePricesText,
     );
 
@@ -551,38 +668,39 @@ PŘEDCHOZÍ ODPOVĚĎ BYLA PRÁZDNÁ. Vrať celý JSON znovu a napiš alespoň j
 
     const tireIntro = tirePricesText.startsWith("|") && !oilPrices.text &&
       !parsed.replyLead.includes(tireIntroByLanguage[parsed.language] ?? tireIntroByLanguage.en)
-        ? tireIntroByLanguage[parsed.language] ?? tireIntroByLanguage.en
-        : "";
+      ? tireIntroByLanguage[parsed.language] ?? tireIntroByLanguage.en
+      : "";
 
     const responseText = hasPriceTables
       ? [
-          parsed.safetyWarning.trim(),
-          parsed.replyLead.trim(),
-          oilPrices.text,
-          tireIntro,
-          tirePricesText,
-          parsed.reply.trim(),
-          parsed.oilPriceFollowUp.trim(),
-        ].filter(Boolean).join("\n\n")
+        parsed.safetyWarning.trim(),
+        parsed.replyLead.trim(),
+        oilPrices.text,
+        tireIntro,
+        tirePricesText,
+        parsed.reply.trim(),
+        parsed.oilPriceFollowUp.trim(),
+      ].filter(Boolean).join("\n\n")
       : [
-          parsed.safetyWarning.trim(),
-          ordinaryText,
-        ].filter(Boolean).join("\n\n");
-        return {
+        parsed.safetyWarning.trim(),
+        ordinaryText,
+      ].filter(Boolean).join("\n\n");
+    return {
       kind: "reply",
       activeGuides: activeGuides.filter(id =>
         !requiredGuideIds(parsed.intake.selectedOperations).includes(id)),
-safetyWarning: parsed.safetyWarning.trim(),
-              text: responseText,
+      safetyWarning: parsed.safetyWarning.trim(),
+      text: responseText,
+      followUpField: parsed.followUpField,
       oilPriceRecords: oilPrices.records,
-      needsClarification: parsed.needsClarification,       hasFollowUp:
+      needsClarification: parsed.needsClarification, hasFollowUp:
         Boolean(parsed.oilPriceFollowUp.trim()) ||
         /[?？]/u.test(parsed.reply),
       intake: parsed.intake,
       statusFollowUp: parsed.statusFollowUp.trim(),
       submissionAction: parsed.submissionAction,
       language: parsed.language,
-            priceQuoted:
+      priceQuoted:
         oilPrices.records.length > 0 ||
         (parsed.tirePriceRequest !== null &&
           resolveTireQuote(company, parsed.tirePriceRequest).status === "ready") ||
@@ -592,7 +710,7 @@ safetyWarning: parsed.safetyWarning.trim(),
       keepClosedDay: parsed.keepClosedDay,
     };
   } catch (error) {
-  console.warn("[Caro] reply failed: exception", error?.name, error?.code);
-  return { kind: "unavailable" };
-}
+    console.warn("[Caro] reply failed: exception", error?.name, error?.code);
+    return { kind: "unavailable" };
+  }
 }

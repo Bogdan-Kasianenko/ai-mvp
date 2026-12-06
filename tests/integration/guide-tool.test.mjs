@@ -30,9 +30,9 @@ function baseParams(message = "Auto nestartuje") {
     model: "gpt-6-luna", store: false,
     input: [{ role: "user", content: message }],
     text: { format: {
-      type: "json_schema", name: "autoservice_reply_and_intake", strict: true,
-      schema: structuredClone(intakeResponseSchema),
-    } },
+        type: "json_schema", name: "autoservice_reply_and_intake", strict: true,
+        schema: structuredClone(intakeResponseSchema),
+      } },
   };
 }
 function toolCall(guideId = "noStart", overrides = {}) {
@@ -104,23 +104,23 @@ test("loading retains function linkage and reasoning, then requires keep/clear w
 });
 
 test("keep preserves a loaded guide on a short continuation in one call", async () => {
-    const message = "cvaka";
-    let calls = 0;
-    const result = await respondWithGuides({
-      params: baseParams(message), activeGuides: ["noStart"], instructionsForGuides,
-      createResponse: async request => {
-        calls++;
-        assert.ok(request.instructions.includes(noStartGuide.instructions));
-        assert.equal(request.tool_choice, "auto");
-        assert.deepEqual(request.tools[0].parameters.properties.guideIds.items.enum, Object.keys(guideRegistry).filter(id => id !== "noStart").sort());
-        assert.deepEqual(request.text.format.schema.properties.guideActions.properties.noStart.enum, ["keep", "clear"]);
-        assert.ok(request.text.format.schema.required.includes("guideActions"));
-        return answer(request);
-      },
-    });
-    assert.equal(calls, 1);
-    assert.deepEqual(result.activeGuides, ["noStart"]);
-    assert.ok(validateModelResponse(JSON.parse(result.response.output_text)));
+  const message = "cvaka";
+  let calls = 0;
+  const result = await respondWithGuides({
+    params: baseParams(message), activeGuides: ["noStart"], instructionsForGuides,
+    createResponse: async request => {
+      calls++;
+      assert.ok(request.instructions.includes(noStartGuide.instructions));
+      assert.equal(request.tool_choice, "auto");
+      assert.deepEqual(request.tools[0].parameters.properties.guideIds.items.enum, Object.keys(guideRegistry).filter(id => id !== "noStart").sort());
+      assert.deepEqual(request.text.format.schema.properties.guideActions.properties.noStart.enum, ["keep", "clear"]);
+      assert.ok(request.text.format.schema.required.includes("guideActions"));
+      return answer(request);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(result.activeGuides, ["noStart"]);
+  assert.ok(validateModelResponse(JSON.parse(result.response.output_text)));
 });
 
 test("clear removes guide from subsequent requests in one call without exposing metadata", async () => {
@@ -222,8 +222,8 @@ test("incomplete response does not execute a tool or require a guide decision", 
 
 test("refusal bypasses guide metadata parsing and remains a refusal in getReply", async () => {
   const refusal = { status: "completed", output: [{
-    type: "message", content: [{ type: "refusal", refusal: "Test refusal" }],
-  }], output_text: "" };
+      type: "message", content: [{ type: "refusal", refusal: "Test refusal" }],
+    }], output_text: "" };
   const result = await getReply("test", company, [], emptyIntakeState(),
     undefined, false, async () => refusal, false, { activeGuide: "noStart" });
   assert.equal(result.kind, "refusal");

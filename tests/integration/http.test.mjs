@@ -25,7 +25,7 @@ test("HTTP workflow: trusted collection, price detour, consent, status, reload a
         customerParts: true,
         oilFilterScopeReviewed: true,
         additionalServicesReviewed: true,
-                preferredTime: preferredTime,
+        preferredTime: preferredTime,
       });
       Object.assign(intake.vehicle, {
         brand: "Suzuki",

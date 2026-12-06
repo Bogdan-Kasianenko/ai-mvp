@@ -10,7 +10,7 @@ export function createRepository(path = ":memory:") {
     CREATE TABLE IF NOT EXISTS deliveries(id TEXT PRIMARY KEY, session_id TEXT NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS attempts(bucket TEXT NOT NULL, time INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS attempts_time ON attempts(time);`);
-    let nextEmptyMigrationAt = Infinity;
+  let nextEmptyMigrationAt = Infinity;
 
   function migrateEmptySessions() {
     db.exec("BEGIN IMMEDIATE");
@@ -165,7 +165,7 @@ export function createRepository(path = ":memory:") {
           .run(Date.now(), id).changes === 1
       );
     },
-        allow(bucket, limit, windowMs) {
+    allow(bucket, limit, windowMs) {
       return this.allowMany([{ bucket, limit, windowMs }]);
     },
 
@@ -212,7 +212,7 @@ export function createRepository(path = ":memory:") {
         throw error;
       }
     },
-        cleanup() {
+    cleanup() {
       if (Date.now() >= nextEmptyMigrationAt) {
         migrateEmptySessions();
       }

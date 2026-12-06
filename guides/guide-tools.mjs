@@ -2,12 +2,14 @@ import { guideRegistry, normalizeGuideIds } from "./registry.mjs";
 
 const selectionRules = `
 VÝBĚR ODBORNÝCH GUIDES
+Pokud se zákazník ptá na cenu práce, porovnání cen, vlastní díly nebo na to, kdo zajistí materiál, načti guide pricingParts před odpovědí. Při nové žádosti o službu vyžadující materiál jej načti spolu s potřebným odborným guide. Již načtený guide znovu nevolej.
+Pokud zákazník nově žádá o objednání, provedení služby nebo změnu rozpracované žádosti, načti guide requestFlow před odpovědí. Potřebné odborné guides můžeš načíst současně v jednom volání. Již načtený guide znovu nevolej.
 Pokud zákazník řeší přípravu vozidla na STK, zajištění STK, emise nebo cenu těchto služeb, načti guide stk před odpovědí. Již načtený guide znovu nevolej.
 Vyber pouze guides potřebné pro téma, které zákazník otevřel v aktuální zprávě. Pokud jen odpovídá na poslední otázku v již řešené službě, nové guides nenačítej: potřebné guides vybraných prací jsou připojené automaticky. Guide načti už při prvním dotazu na nové téma nebo při přidání nové práce, ještě před odpovědí. Historicky zmíněná témata ani samotná dostupnost guide nejsou důvodem k načtení.
 
 Pokud zákazník řeší chlazení klimatizace, její zápach, kontrolu, plnění, dezinfekci nebo cenu těchto služeb, načti guide airConditioning před odpovědí. Již načtený guide znovu nevolej.
 Pokud zákazník nově řeší přezutí pneumatik, výměnu kompletních kol nebo jejich cenu, načti dostupný guide tires před odpovědí i před položením upřesňující otázky. Platí to také při přidání pneumatik k již rozpracované výměně oleje. Již načtený guide znovu nevolej.
-Pokud zákazník nově řeší výměnu oleje nebo některého filtru, nabídku filtrů, jejich cenu či dodání materiálu pro tyto práce, načti dostupný guide oilFilters před odpovědí i před upřesňující otázkou. Platí to také při přidání oleje nebo filtrů k jiné práci. Potřebuje-li aktuální zpráva olej i pneumatiky, načti oba dostupné guides v jednom volání. Již načtené guides znovu nevolej.
+Pokud zákazník nově řeší výměnu motorového oleje, oleje v převodovce či diferenciálu nebo některého filtru, nabídku filtrů, jejich cenu či dodání materiálu pro tyto práce, načti dostupný guide oilFilters před odpovědí i před upřesňující otázkou. Platí to také při přidání oleje nebo filtrů k jiné práci. Potřebuje-li aktuální zpráva olej i pneumatiky, načti oba dostupné guides v jednom volání. Již načtené guides znovu nevolej.
 Pokud se zákazník ptá na rozvody, rozvodový řemen či řetěz, jejich interval výměny, vodní pumpu při výměně rozvodů nebo chce tuto práci objednat, načti dostupný guide timingService před odpovědí. Již načtený guide znovu nevolej.
 Pokud zákazník řeší poškozené autosklo, prasklinu po kamínku, opravu nebo výměnu čelního skla či cenu této práce, načti guide autoGlass před odpovědí. Již načtený guide znovu nevolej.
 Pokud zákazník řeší nesprávně natankované palivo, odtahovou službu nebo její kontakt, načti dostupný guide wrongFuelTowing. Platí to také při nabídce nebo předání kontaktu v návaznosti na jinou závadu. Bezprostřední bezpečnostní pokyny mají přednost před načítáním. Již načtený guide znovu nevolej; navazující krátké odpovědi zpracuj s jeho dosavadním kontextem.
@@ -79,7 +81,7 @@ export async function respondWithGuides({
     "\nNačtené guides: " + JSON.stringify(loaded()) +
     "\nPovinné guides vybraných prací: " + JSON.stringify(required);
 
-    const available = allowNewGuides
+  const available = allowNewGuides
     ? Object.keys(registry)
       .filter(id => !loaded().includes(id))
       .sort()
@@ -89,7 +91,7 @@ export async function respondWithGuides({
     type: "function",
     name: "load_guides",
     description:
-            "Před odpovědí načti jen guides pro nové téma výslovně otevřené v aktuální zprávě. Při odpovědi na otázku k již řešené práci nevolej nástroj. Pokud žádný nový guide není potřeba, rovnou odpověz. Dostupné guides: " +
+      "Před odpovědí načti jen guides pro nové téma výslovně otevřené v aktuální zprávě. Při odpovědi na otázku k již řešené práci nevolej nástroj. Pokud žádný nový guide není potřeba, rovnou odpověz. Dostupné guides: " +
       available.map(id => id + ": " + registry[id].description).join("; "),
     strict: true,
     parameters: {

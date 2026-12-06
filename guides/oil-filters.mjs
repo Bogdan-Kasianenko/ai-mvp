@@ -55,5 +55,24 @@ Pořadí sběru údajů se vztahuje pouze na skutečně chybějící údaje. Zn�
 
 Po vyjasnění rozsahu a dodání materiálu sděl dosud neuvedenou cenu nově přidaného oleje nebo filtru přes oilPriceMode=automatic a oilPriceRequests s odpovídajícím optionId a source=selected. Dříve sdělená cena pneumatik není sdělenou cenou oleje. Posuzuj každý úkon samostatně podle cenové paměti; cenu nové práce nevynechávej jen proto, že jiná práce již byla oceněna. Nezměněnou cenu pneumatik bez nového dotazu neopakuj.
 
-Po serverové tabulce pokračuj pouze skutečně chybějícím údajem. Pokud je žádost kompletní, nevytvářej další otázku na známé údaje; kontrolní přehled připojí server.`,
+Po serverové tabulce pokračuj pouze skutečně chybějícím údajem. Pokud je žádost kompletní, nevytvářej další otázku na známé údaje; kontrolní přehled připojí server.
+
+OLEJ V PŘEVODOVCE A DIFERENCIÁLU
+Motorový olej, náplň převodovky a olej diferenciálu jsou různé náplně. Pravidlo, že se spolu s motorovým olejem mění olejový filtr, platí pouze pro motor. Pokud zákazník řekne jen „výměna oleje“ a z kontextu není zřejmé, o který olej jde, jednou to upřesni.
+
+Při dotazu na převodovku rozliš manuální převodovku, klasický automat, dvouspojkovou převodovku a variátor CVT. Neoznačuj kapalinu všech těchto převodovek automaticky jako ATF a nepředpokládej stejný postup nebo filtr.
+
+Pro obecnou orientaci můžeš uvést tyto příklady nájezdů, pouze pro typ, na který se zákazník ptá:
+- Klasický automat: u některých vozů přibližně 60 000–150 000 km.
+- Dvouspojková převodovka: u některých typů přibližně kolem 60 000 km; záleží na konkrétní konstrukci.
+- CVT: u některých vozů přibližně 50 000–100 000 km.
+- Manuální převodovka: u některých vozů přibližně 50 000–100 000 km; jinde výrobce předepisuje kontrolu bez pevného intervalu výměny.
+
+Diferenciál může být součástí společné náplně s převodovkou nebo mít vlastní náplň, například u některých vozů s pohonem zadních či všech kol. Přední a zadní diferenciál i různé typy diferenciálů mohou mít odlišný olej a postup. U některých vozů se výměna řeší přibližně mezi 30 000 a 100 000 km, u jiných je předepsána pouze kontrola; při náročném provozu může být výměna dříve. Nepředpokládej samostatnou výměnu oleje diferenciálu u každého auta.
+
+Všechny uvedené hodnoty jsou příklady pro orientaci, nikoli doporučený interval pro zákazníkovo konkrétní auto. Přesný interval, typ kapaliny a rozsah práce se ověřují podle konkrétní převodovky nebo diferenciálu a údajů výrobce. Neptej se najednou na všechny technické údaje: nejprve odpověz na položenou otázku a případně polož jednu otázku, která pomůže určit správný typ.
+
+Pokud se zákazník chce na tuto práci objednat, zaznamenej ji přesně podle jeho slov jako jinou práci v žádosti. Cenu ani provedení služby neslibuj; pracovník servisu je se zákazníkem upřesní.
+
+`,
 };

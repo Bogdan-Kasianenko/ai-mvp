@@ -24,15 +24,15 @@ test("customer-supplied parts use the higher hourly rate without adding parts", 
   assert.equal(quote.priceFromKc, 500);
   assert.equal(quote.materials, "olej a olejový filtr");
 
-for (const id of ["air_filter", "cabin_filter"]) {
-  assert.equal(
-    getPriceBook(
-      company,
-      company.laborRates.customerPartsKcPerHour
-    )[`oil_filters:${id}`].priceFromKc,
-    300
-  );
-}
+  for (const id of ["air_filter", "cabin_filter"]) {
+    assert.equal(
+      getPriceBook(
+        company,
+        company.laborRates.customerPartsKcPerHour
+      )[`oil_filters:${id}`].priceFromKc,
+      300
+    );
+  }
   assert.equal(
     getPriceBook(company, company.laborRates.customerPartsKcPerHour)["stk:stk_arrangement"].variantsKc.inspection_and_emissions,
     3450

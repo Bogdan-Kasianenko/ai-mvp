@@ -28,7 +28,7 @@ function harness(repo) {
       response.status = code => { response.code = code; return response; };
       response.json = body => { response.body = body; response.writableEnded = true; return response; };
       try {
-  await handler({ body: { message: "test" }, headers: { cookie: cookie ? `caro_session=${cookie}` : "" }, ip, secure: false }, response);
+        await handler({ body: { message: "test" }, headers: { cookie: cookie ? `caro_session=${cookie}` : "" }, ip, secure: false }, response);
       } catch (error) {
         // Match the outer HTTP error handler for early session-creation limits.
         if (error.code !== "SESSION_CREATION_LIMIT") throw error;

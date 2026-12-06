@@ -11,6 +11,8 @@ import { readyToSend, presentRequestStep } from "../../request-flow.mjs";
 import { createChatHandler, createSessionHandler } from "../../chat-route.mjs";
 import { createChatSessionStore } from "../../chat-session.mjs";
 import { createRepository } from "../../storage.mjs";
+import { resolveTireQuote } from "../../tire-prices.mjs";
+
 const company = createTestCompany();
 
 function draft(includeTires = true) {
@@ -44,9 +46,9 @@ function answer(request, next, actions = {}) {
 }
 function tool(ids) {
   return { status: "completed", output: [{
-    type: "function_call", name: "load_guides", call_id: "tires-load",
-    arguments: JSON.stringify({ guideIds: ids }),
-  }] };
+      type: "function_call", name: "load_guides", call_id: "tires-load",
+      arguments: JSON.stringify({ guideIds: ids }),
+    }] };
 }
 
 for (const activeGuides of [[], ["tires"], ["noStart", "tires"]]) {
@@ -129,20 +131,44 @@ test("explicit removal of tire work stops automatic inclusion on the next reques
 });
 
 for (const option of ["seasonal_tires", "wheel_swap"]) {
-  test("model receives authoritative price tables for 1, 2 and 4 wheels: " + option, async () => {
+  test("model receives base tire tariffs; server calculates 1, 2 and 4 wheels: " + option, async () => {
     const state = draft();
     state.selectedOperations[1] = "tires:" + option;
     const quote = getPriceQuote(company, "tires", option);
     let request;
+
     await getReply("cenu pro dvě kola", company, [], state, undefined, false,
       async params => { request = params; return answer(params, state); });
-    const line = request.instructions.split("\n").find(x => x.startsWith("Ceníky: "));
+
+    const line = request.instructions.split("\n")
+      .find(x => x.startsWith("Ceníky: "));
     const books = JSON.parse(line.slice("Ceníky: ".length));
+
+    for (const book of [books.serviceParts, books.customerParts]) {
+      const modelQuote = book["tires:" + option];
+      assert.deepEqual(modelQuote.variantsKc, quote.variantsKc);
+      assert.equal(Object.hasOwn(modelQuote, "pricesByQuantityKc"), false);
+    }
+
     for (const quantity of [1, 2, 4]) {
-      for (const key of Object.keys(quote.variantsKc)) {
-        assert.equal(quote.pricesByQuantityKc[quantity][key], quote.variantsKc[key] * quantity / 4);
-        assert.equal(books.serviceParts["tires:" + option].pricesByQuantityKc[quantity][key], quote.pricesByQuantityKc[quantity][key]);
-        assert.equal(books.customerParts["tires:" + option].pricesByQuantityKc[quantity][key], quote.pricesByQuantityKc[quantity][key]);
+      for (const [variantId, expectedPrice] of
+        Object.entries(quote.pricesByQuantityKc[quantity])) {
+        const match = /^(steel|alu)_(\d+)_(\d+)$/.exec(variantId);
+        assert.ok(match, `Unexpected variant: ${variantId}`);
+
+        const result = resolveTireQuote(company, {
+          optionId: option,
+          quantity,
+          rimDiameter: Number(match[2]),
+          material: match[1],
+        });
+
+        assert.equal(result.status, "ready");
+        assert.deepEqual(result.variants, [{
+          material: match[1],
+          variantId,
+          priceKc: expectedPrice,
+        }]);
       }
     }
   });

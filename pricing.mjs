@@ -6,16 +6,16 @@ export const pricingCatalog = {
   "scheduled_maintenance:annual_service": { method: "labor", minutesFrom: 60 },
   "oil_filters:engine_oil": { method: "labor", minutesFrom: 30, materials: "olej a olejový filtr" },
   "oil_filters:air_filter": {
-  method: "labor",
-  minutesFrom: 20,
-  materials: "vzduchový filtr motoru"
-},
-"oil_filters:cabin_filter": {
-  method: "labor",
-  minutesFrom: 20,
-  materials: "kabinový (pylový) filtr"
-},
-    "oil_filters:fuel_filter": {
+    method: "labor",
+    minutesFrom: 20,
+    materials: "vzduchový filtr motoru"
+  },
+  "oil_filters:cabin_filter": {
+    method: "labor",
+    minutesFrom: 20,
+    materials: "kabinový (pylový) filtr"
+  },
+  "oil_filters:fuel_filter": {
     method: "labor",
     minutesFrom: 30,
     materials: "palivový filtr"
@@ -30,7 +30,7 @@ export const pricingCatalog = {
   "brakes:brake_discs": { method: "labor", minutesFrom: 60, materials: "brzdové kotouče" },
   "brakes:brake_discs_pads": { method: "labor", minutesFrom: 90, materials: "brzdové kotouče a destičky" },
   "brakes:brake_fluid": { method: "labor", minutesFrom: 30, materials: "brzdová kapalina" },
-   "tires:seasonal_tires": {
+  "tires:seasonal_tires": {
     method: "fixed_variants",
     variantsKc: {
       steel_13_16: 1450,

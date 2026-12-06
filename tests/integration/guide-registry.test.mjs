@@ -22,9 +22,9 @@ function params() {
     model: "gpt-6-luna", store: false,
     input: [{ role: "user", content: "Test message" }],
     text: { format: {
-      type: "json_schema", name: "test_reply", strict: true,
-      schema: structuredClone(intakeResponseSchema),
-    } },
+        type: "json_schema", name: "test_reply", strict: true,
+        schema: structuredClone(intakeResponseSchema),
+      } },
   };
 }
 function answer(request, overrides = {}) {
@@ -41,9 +41,9 @@ function answer(request, overrides = {}) {
 }
 function tool(ids) {
   return { status: "completed", output: [{
-    type: "function_call", name: "load_guides",
-    arguments: JSON.stringify({ guideIds: ids }), call_id: "batch-1",
-  }] };
+      type: "function_call", name: "load_guides",
+      arguments: JSON.stringify({ guideIds: ids }), call_id: "batch-1",
+    }] };
 }
 
 test("selected services bind their guides while generic diagnostics does not select a symptom", () => {

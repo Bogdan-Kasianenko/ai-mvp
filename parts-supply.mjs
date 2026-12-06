@@ -47,7 +47,7 @@ export function needsOilEngine(state) {
   const oilSelected = Array.isArray(state.selectedOperations)
     ? state.selectedOperations.includes("oil_filters:engine_oil")
     : state.serviceId === "oil_filters" &&
-      ["engine_oil", null].includes(state.serviceOptionId);
+    ["engine_oil", null].includes(state.serviceOptionId);
 
   return oilSelected &&
     ["engineOil", "oilFilter"].some(
@@ -95,7 +95,7 @@ export function describeParts(state, language, fallback) {
           `${words.names[index]}: ${
             choice ? words.customer : words.service
           }`,
-        ]
+      ]
       : [];
   });
 
@@ -107,10 +107,10 @@ export function describeParts(state, language, fallback) {
     labels.push(
       `${words.other}: ${
         state.customerParts === true
-          ? words.customer
-          : state.customerParts === false
-            ? words.service
-            : words.unknown
+        ? words.customer
+        : state.customerParts === false
+          ? words.service
+          : words.unknown
       }`
     );
   }
@@ -162,7 +162,8 @@ export function selectedPartKeys(state) {
 }
 
 export function operationRequiresParts(id, company) {
-  if (typeof id !== "string" || id === "other") return true;
+  if (typeof id !== "string") return true;
+  if (id === "other") return false;
   if (materialsFor(id)) return true;
 
   const [serviceId, optionId] = id.split(":");

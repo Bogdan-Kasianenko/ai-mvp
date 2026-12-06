@@ -49,7 +49,7 @@ function full() {
     engine: "1,4 l",
     fuel: "benzín",
   });
-    Object.assign(s.customer, {
+  Object.assign(s.customer, {
     name: "Test Customer",
     email: "test@example.com",
   });
@@ -401,9 +401,9 @@ test("runtime schema requires a string safetyWarning and accepts a safety-only r
   assert.equal(validateModelResponse({...good,reply:"",safetyWarning:""}),false);
 });
 test("service preserves safetyWarning separately and includes it once in the reply",async()=>{
- const payload=modelPayload();payload.safetyWarning="Nepokračujte v jízdě.";
- const result=await getReply("Test",company,[],full(),undefined,false,async request=>({status:"completed",output_text:JSON.stringify(withGuideActions(request, payload))}));
- assert.equal(result.kind,"reply");
- assert.equal(result.safetyWarning,payload.safetyWarning);
- assert.equal(result.text,payload.safetyWarning+"\n\n"+payload.reply);
+  const payload=modelPayload();payload.safetyWarning="Nepokračujte v jízdě.";
+  const result=await getReply("Test",company,[],full(),undefined,false,async request=>({status:"completed",output_text:JSON.stringify(withGuideActions(request, payload))}));
+  assert.equal(result.kind,"reply");
+  assert.equal(result.safetyWarning,payload.safetyWarning);
+  assert.equal(result.text,payload.safetyWarning+"\n\n"+payload.reply);
 });

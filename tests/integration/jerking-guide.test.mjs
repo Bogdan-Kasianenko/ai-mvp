@@ -40,9 +40,9 @@ function answer(request, actions = {}) {
 }
 function tool(guideIds) {
   return { status: "completed", output: [{
-    type: "function_call", name: "load_guides", call_id: "jerk-call",
-    arguments: JSON.stringify({ guideIds }),
-  }] };
+      type: "function_call", name: "load_guides", call_id: "jerk-call",
+      arguments: JSON.stringify({ guideIds }),
+    }] };
 }
 
 for (const activeGuides of [[], ["noStart"], [jerk], ids]) {
@@ -83,28 +83,28 @@ for (const [from, to] of [["noStart", jerk], [jerk, "noStart"]]) {
 }
 
 test("short jerking answer keeps the loaded guide, history and vehicle without a new tool call", async () => {
-    const message = "při přidávání";
-    const requests = [];
-    const intake = emptyIntakeState();
-    intake.intent = "service_discussion";
-    intake.vehicle.brand = "Suzuki";
-    intake.vehicle.model = "Swift";
-    intake.vehicle.year = "2018";
-    intake.vehicle.fuel = "benzín";
-    const history = [{ role: "assistant", content: "Běží motor nepravidelně také na volnoběh, nebo cuká při přidávání plynu?" }];
-    const result = await getReply(message, company, history, intake,
-      undefined, false, async request => { requests.push(request); return answer(request); },
-      false, { activeGuides: [jerk] });
-    assert.equal(result.kind, "reply");
-    assert.equal(requests.length, 1);
-    assert.deepEqual(result.activeGuides, [jerk]);
-    assert.ok(requests[0].instructions.includes(jerkingGuide.instructions));
-    assert.ok(!requests[0].instructions.includes(noStartGuide.instructions));
-    assert.deepEqual(requests[0].input.slice(1, -1), history);
-    assert.equal(requests[0].input.at(-1).content, message);
-    assert.deepEqual(result.intake.vehicle, intake.vehicle);
-    assert.deepEqual(result.intake.selectedOperations, intake.selectedOperations);
-    assert.equal(result.submissionAction, "none");
+  const message = "při přidávání";
+  const requests = [];
+  const intake = emptyIntakeState();
+  intake.intent = "service_discussion";
+  intake.vehicle.brand = "Suzuki";
+  intake.vehicle.model = "Swift";
+  intake.vehicle.year = "2018";
+  intake.vehicle.fuel = "benzín";
+  const history = [{ role: "assistant", content: "Běží motor nepravidelně také na volnoběh, nebo cuká při přidávání plynu?" }];
+  const result = await getReply(message, company, history, intake,
+    undefined, false, async request => { requests.push(request); return answer(request); },
+    false, { activeGuides: [jerk] });
+  assert.equal(result.kind, "reply");
+  assert.equal(requests.length, 1);
+  assert.deepEqual(result.activeGuides, [jerk]);
+  assert.ok(requests[0].instructions.includes(jerkingGuide.instructions));
+  assert.ok(!requests[0].instructions.includes(noStartGuide.instructions));
+  assert.deepEqual(requests[0].input.slice(1, -1), history);
+  assert.equal(requests[0].input.at(-1).content, message);
+  assert.deepEqual(result.intake.vehicle, intake.vehicle);
+  assert.deepEqual(result.intake.selectedOperations, intake.selectedOperations);
+  assert.equal(result.submissionAction, "none");
 });
 
 function response() {

@@ -29,12 +29,12 @@ test('HTTP errors, restoration and browser fallback messages follow the conversa
   const store=createChatSessionStore();
   const app=createApp({
     chatOptions:{getSession:store,replyToMessage:async(message,_company,_history,intake)=>{
-      if(message==='simulate-rate') throw Object.assign(new Error('test'),{status:429,code:'test_rate'});
-      if(message==='simulate-timeout') throw new APIConnectionTimeoutError();
-      if(message==='simulate-failure') throw new Error('test');
-      if(message==='simulate-unavailable') return {kind:'unavailable'};
-      return {kind:'reply',text:'Test reply',intake,language:message,submissionAction:'none'};
-    }},sessionOptions:{getSession:store}
+        if(message==='simulate-rate') throw Object.assign(new Error('test'),{status:429,code:'test_rate'});
+        if(message==='simulate-timeout') throw new APIConnectionTimeoutError();
+        if(message==='simulate-failure') throw new Error('test');
+        if(message==='simulate-unavailable') return {kind:'unavailable'};
+        return {kind:'reply',text:'Test reply',intake,language:message,submissionAction:'none'};
+      }},sessionOptions:{getSession:store}
   });
   const server = await startHttpServer(app);
   const { url } = server;let cookie;

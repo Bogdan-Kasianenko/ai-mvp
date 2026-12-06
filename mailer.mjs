@@ -35,17 +35,17 @@ export function buildRequestEmail(intake, company, requestId) {
       : intake.customerParts === false
         ? "díly zajistí servis"
         : "není potřeba / neuvedeno";
-        const parts = describeParts(intake, "cs", defaultParts);
+  const parts = describeParts(intake, "cs", defaultParts);
   return [
     `Žádost: ${line(requestId)}`,
     `Služba: ${line(intake.requestedWork || option?.name || service?.name)}`,
     `Vozidlo: ${line(intake.vehicle.brand)} ${line(intake.vehicle.model)}, rok ${line(intake.vehicle.year)}`,
         `Motor: ${
       intake.vehicle.engine
-        ? line(intake.vehicle.engine)
-        : intake.skipped.includes("vehicle.engine")
-          ? "neuvedeno — servis musí upřesnit před výběrem materiálu"
-          : "neuvedeno"
+      ? line(intake.vehicle.engine)
+      : intake.skipped.includes("vehicle.engine")
+        ? "neuvedeno — servis musí upřesnit před výběrem materiálu"
+        : "neuvedeno"
     }`,
         `Druh paliva: ${line(intake.vehicle.fuel)}`,
     `Nájezd: ${line(intake.vehicle.mileage)}`,

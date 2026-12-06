@@ -47,13 +47,13 @@ const intakeSchema = objectSchema({
     type: "string",
     enum: ["general", "service_discussion", "service_request"],
   },
-    selectedOperations: {
+  selectedOperations: {
     type: ["array", "null"],
     items: { type: "string" },
     description: "Complete CURRENT list of selected operations as serviceId:optionId from company.services. For a service without options use serviceId:. Exclude declined/removed work. Use other for an unlisted operation. null means not yet reconstructed; [] means no work selected.",
   },
 
-    tires: objectSchema({
+  tires: objectSchema({
     optionId: {
       type: ["string", "null"],
       enum: ["seasonal_tires", "wheel_swap", null],
@@ -78,7 +78,7 @@ const intakeSchema = objectSchema({
   )),
   oilFilterScopeReviewed: { type: "boolean" },
   additionalServicesReviewed: { type: "boolean" },
-    pendingDetails: {
+  pendingDetails: {
     type: "array",
     items: { type: "string" },
   },
@@ -121,11 +121,11 @@ export const vehicleFieldNames = [
 ];
 
 export const intakeResponseSchema = objectSchema({
-    safetyWarning: {
+  safetyWarning: {
     type: "string",
     description: "All immediate safety advice and urgent safety questions, in the customer language. Empty when not needed. Never put booking, contact collection or prices here. Do not repeat this content in reply.",
   },
-      replyLead: {
+  replyLead: {
     type: "string",
     description:
       "Short natural opening reaction to the customer's latest message. For a standalone informational tire quote, briefly introduce the server price table only when tirePriceRequest is non-null. While gathering missing tire details, do not announce a price table. The server displays this before the price intro and tables. No questions, requests for information, safety instructions or monetary amounts. Outside price responses, empty when no separate reaction is useful. Never repeat it in reply.",
@@ -133,18 +133,18 @@ export const intakeResponseSchema = objectSchema({
   reply: {
     type: "string",
     description:
-      "Main answer or useful explanation, displayed after any server price tables. Put the short opening reaction in replyLead. With server prices, put the single follow-up question or request for information in oilPriceFollowUp. Without server prices, the main answer and follow-up may be here. Empty when other response fields are sufficient.",
+      "Main answer or useful explanation, displayed after any server price tables. Put the short opening reaction in replyLead. During an active booking, put the single next booking question only in oilPriceFollowUp, with or without server prices. Do not ask another booking question here. A separate informational or safety question may be here. Empty when other response fields are sufficient.",
   },
   language: { type: "string", enum: ["cs", "sk", "en", "ru", "uk", "de"] },
   priceQuoted: { type: "boolean" },
-   partsAction: { type: "string", enum: ["keep", "update"] },
-     operationsAction: {
+  partsAction: { type: "string", enum: ["keep", "update"] },
+  operationsAction: {
     type: "string",
     enum: ["keep", "add", "replace"],
     description:
       "keep when the customer is not selecting, adding, removing or correcting work in the current message. Material selection, vehicle details, dates, contacts and price questions preserve the selected work. add when adding work to the same request: return the full list including existing work. replace only for an explicit removal, correction, cancellation or a new independent request. When the stored list is null, reconstruct it from the conversation and use replace.",
   },
-      vehicleAction: {
+  vehicleAction: {
     type: "string",
     enum: ["keep", "update", "replace"],
     description:
@@ -194,9 +194,15 @@ export const intakeResponseSchema = objectSchema({
       description:
         "Only tire parameters explicitly supplied, corrected or withdrawn by the customer in the current message. Other parameters are preserved by the server. When reconstructing a legacy state with no stored tire details, include parameters explicitly established in the conversation. Never derive customer data from examples.",
     },
+      rimDiameterSourceQuote: {
+    type: "string",
+    description:
+      "If the customer's current message supplies a tire rim diameter, copy the exact shortest relevant substring from that message, for example 'katky 17' or 'ráfky 17'. Use an empty string when no diameter is supplied. Never paraphrase or invent the quote.",
+  },
   }),
+  
 
-    tirePriceRequest: {
+  tirePriceRequest: {
     ...objectSchema({
       optionId: {
         type: "string",
@@ -217,11 +223,24 @@ export const intakeResponseSchema = objectSchema({
     type: ["object", "null"],
     description:
       "When tire work is selected, request a price only after the stored intake.tires has an operation, quantity, diameter and material; the server uses those stored details. For an informational price question without selected tire work, fill this request from details explicitly given by the customer without adding tire work to selectedOperations. Use null when no price is requested or essential details are missing.",
-     },
-    oilPriceFollowUp: {
+  },
+  oilPriceFollowUp: {
     type: "string",
     description:
       "The single next question or request for information during active booking, with or without price tables. If required details are still missing, continue by requesting one useful missing group of details; acknowledging the customer's answer in replyLead is not enough. Displayed after all prices and explanations. Empty when no next step is appropriate, including a paused or cancelled conversation, a completed request, or safety-only advice. Never repeat this question in reply or replyLead. No monetary amounts.",
+  },
+  followUpField: {
+    type: ["string", "null"],
+    enum: [
+      null,
+      "additionalServices",
+      "selectedOperations", "serviceOrProblem",
+      "tires.operation", "tires.quantity", "tires.rimDiameter", "tires.rimMaterial",
+      "oilFilterScopeReviewed", "customerParts",
+      "vehicle.brand", "vehicle.model", "vehicle.year", "vehicle.engine",
+      "preferredTime", "customer.name", "customer.contact",
+    ],
+      description: "Which booking step is asked in oilPriceFollowUp. Use additionalServices when asking whether the customer wants to add anything to an otherwise complete request. Use null when there is no booking follow-up or for a separate informational question.",
   },
   keepClosedDay: { type: "boolean" },
   needsClarification: { type: "boolean" },
@@ -237,12 +256,12 @@ export function emptyIntakeState() {
   return {
     intent: "general",
     selectedOperations: null,
-        tires: emptyTireDetails(),
+    tires: emptyTireDetails(),
     customerParts: null,
     partsOverrides: emptyPartsOverrides(),
     oilFilterScopeReviewed: false,
     additionalServicesReviewed: false,
-        pendingDetails: [],
+    pendingDetails: [],
     serviceId: null,
     serviceOptionId: null,
     requestedWork: null,
@@ -286,11 +305,11 @@ export function normalizeIntakeState(value, company) {
   if (typeof value.customerParts === "boolean") {
     state.customerParts = value.customerParts;
   }
-    state.selectedOperations = normalizeSelectedOperations(
+  state.selectedOperations = normalizeSelectedOperations(
     value.selectedOperations,
     company,
   );
-    state.partsOverrides = normalizePartsOverrides(
+  state.partsOverrides = normalizePartsOverrides(
     value.partsOverrides,
     state.customerParts,
     state.selectedOperations,
@@ -298,14 +317,14 @@ export function normalizeIntakeState(value, company) {
   state.oilFilterScopeReviewed = value.oilFilterScopeReviewed === true;
 
   state.additionalServicesReviewed = value.additionalServicesReviewed === true;
-    state.pendingDetails = Array.isArray(value.pendingDetails)
+  state.pendingDetails = Array.isArray(value.pendingDetails)
     ? [
-        ...new Set(
-          value.pendingDetails
-            .map((item) => cleanText(item, 150))
-            .filter(Boolean),
-        ),
-      ].slice(0, 20)
+      ...new Set(
+        value.pendingDetails
+          .map((item) => cleanText(item, 150))
+          .filter(Boolean),
+      ),
+    ].slice(0, 20)
     : [];
   const serviceIds = new Set(company.services.map((service) => service.id));
   if (serviceIds.has(value.serviceId)) state.serviceId = value.serviceId;
@@ -340,10 +359,10 @@ export function normalizeIntakeState(value, company) {
   state.preferredTime = cleanText(value.preferredTime, 150);
   state.skipped = Array.isArray(value.skipped)
     ? [
-        ...new Set(
-          value.skipped.filter((field) => skippedFields.includes(field)),
-        ),
-      ]
+      ...new Set(
+        value.skipped.filter((field) => skippedFields.includes(field)),
+      ),
+    ]
     : [];
   state.tires = hasTireWork(state)
     ? normalizeTireDetails(value.tires)
@@ -374,7 +393,7 @@ export function hasValidContact(customer) {
 }
 
 export function requiresParts(state, company) {
-    if (
+  if (
     Array.isArray(state.selectedOperations) &&
     state.selectedOperations.length
   ) {
@@ -402,15 +421,21 @@ export function requiresParts(state, company) {
 export function missingIntakeFields(state, company) {
   if (state.intent !== "service_request") return [];
 
-    const missing = [...missingTireDetails(state)];
-    const operations = company
+  const missing = [...missingTireDetails(state)];
+  const operations = company
     ? normalizeSelectedOperations(state.selectedOperations, company)
     : state.selectedOperations;
+
+  const hasWorkDescription = Boolean(
+    state.requestedWork?.trim() || state.problem.description?.trim()
+  );
+
+  
 
   if (
     !Array.isArray(operations) ||
     !operations.length ||
-    operations.includes("other")
+    (operations.includes("other") && !hasWorkDescription)
   ) {
     missing.push("selectedOperations");
   }
@@ -426,7 +451,7 @@ export function missingIntakeFields(state, company) {
   if (!state.vehicle.year && !state.skipped.includes("vehicle.year"))
     missing.push("vehicle.year");
 
-    const oilEngineRequired = needsOilEngine(state);
+  const oilEngineRequired = needsOilEngine(state);
 
   if (
     oilEngineRequired &&
@@ -445,13 +470,36 @@ export function missingIntakeFields(state, company) {
     state.oilFilterScopeReviewed !== true
   ) missing.push("oilFilterScopeReviewed");
 
-    if (
+  if (
     requiresParts(state, company) &&
     hasUnspecifiedPartsSupply(state, company)
   ) {
     missing.push("customerParts");
   }
   return missing;
+}
+
+const bookingFieldPriority = [
+  "selectedOperations",
+  "serviceOrProblem",
+  "tires.operation",
+  "tires.quantity",
+  "tires.rimDiameter",
+  "tires.rimMaterial",
+  "oilFilterScopeReviewed",
+  "customerParts",
+  "vehicle.brand",
+  "vehicle.model",
+  "vehicle.year",
+  "vehicle.engine",
+  "preferredTime",
+  "customer.name",
+  "customer.contact",
+];
+
+export function nextIntakeField(state, company) {
+  const missing = new Set(missingIntakeFields(state, company));
+  return bookingFieldPriority.find(field => missing.has(field)) ?? null;
 }
 
 function matchesSchema(value, schema) {
@@ -488,8 +536,8 @@ export function createIntakeResponseSchema(company) {
   const operationIds = company.services.flatMap(service =>
     service.options?.length
       ? service.options.map(
-          option => `${service.id}:${option.id}`,
-        )
+        option => `${service.id}:${option.id}`,
+      )
       : [`${service.id}:`],
   );
 
@@ -505,15 +553,20 @@ export function validateModelResponse(value, company = null) {
   const schema = company
     ? createIntakeResponseSchema(company)
     : intakeResponseSchema;
+  // Старые тестовые ответы не содержат новое поле; реальный API получает
+  // строгую схему и всегда должен возвращать его.
+  const response = value && !Object.hasOwn(value, "followUpField")
+    ? { ...value, followUpField: null }
+    : value;
 
   return (
-    matchesSchema(value, schema) &&
+    matchesSchema(response, schema) &&
     Boolean(
-  value.replyLead.trim() ||
-  value.reply.trim() ||
-  value.safetyWarning.trim() ||
-  value.oilPriceFollowUp.trim() ||
-  value.tirePriceRequest !== null
-)
+      value.replyLead.trim() ||
+      value.reply.trim() ||
+      value.safetyWarning.trim() ||
+      value.oilPriceFollowUp.trim() ||
+      value.tirePriceRequest !== null
+    )
   );
 }
